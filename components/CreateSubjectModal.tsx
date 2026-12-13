@@ -22,6 +22,7 @@ import type { Subject } from '../types';
 import { TourTarget } from './onboarding/TourTarget';
 import { UnoAvatar } from './onboarding/UnoAvatar';
 import { useOnboardingStore } from '../store/onboardingStore';
+import { useAuthStore } from '../store/authStore';
 import { INTERACTIVE_TOUR_STEPS } from '../constants/onboardingTour';
 import { colors, shadow } from '../constants/theme';
 
@@ -88,10 +89,12 @@ export const CreateSubjectModal = memo(({ visible, onClose, onSuccess, subject, 
   }, []);
 
   // Onboarding assistant integration
+  const userId = useAuthStore((s) => s.user?.id);
   const isTourActive = useOnboardingStore((s) => s.isActive);
   const currentStepIndex = useOnboardingStore((s) => s.currentStepIndex);
   const advanceActionStep = useOnboardingStore((s) => s.advanceActionStep);
   const goToStepId = useOnboardingStore((s) => s.goToStepId);
+  const skipTour = useOnboardingStore((s) => s.skipTour);
   const setCreateModalOpen = useOnboardingStore((s) => s.setCreateModalOpen);
 
   const currentStep = INTERACTIVE_TOUR_STEPS[currentStepIndex];
@@ -217,11 +220,21 @@ export const CreateSubjectModal = memo(({ visible, onClose, onSuccess, subject, 
       <View className="flex-row items-center mb-1">
         <UnoAvatar size="sm" />
         <Text className="text-primary font-extrabold text-xs ml-2">Uno Guide</Text>
-        <View className="ml-auto bg-primary/15 px-2 py-0.5 rounded-full">
+        <View className="ml-auto bg-primary/15 px-2 py-0.5 rounded-full mr-1.5">
           <Text className="text-primary font-bold text-[10.5px]">
             {currentStep?.taskTitle}
           </Text>
         </View>
+        <TouchableOpacity
+          onPress={() => skipTour(userId)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          activeOpacity={0.7}
+          className="w-6 h-6 rounded-full bg-white border border-primary/20 items-center justify-center"
+          accessibilityRole="button"
+          accessibilityLabel="Abort Uno guide"
+        >
+          <Ionicons name="close" size={14} color={colors.muted} />
+        </TouchableOpacity>
       </View>
       <Text
         className="text-light-text text-[12px] font-semibold leading-[16px]"

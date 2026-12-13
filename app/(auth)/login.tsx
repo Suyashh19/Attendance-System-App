@@ -13,6 +13,7 @@ import { loginUser } from '../../services/auth';
 import { getErrorMessage } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import { useDeviceId } from '../../hooks/useDeviceId';
+import { colors } from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 
 const loginSchema = z.object({
@@ -66,11 +67,22 @@ export default function LoginScreen() {
       title="Welcome back"
       subtitle="Sign in to manage your attendance"
       footer={
-        <View className="flex-row justify-center mt-6">
-          <Text className="text-light-muted">Don't have an account? </Text>
-          <Link href="/(auth)/register" asChild>
-            <Text className="text-primary font-bold">Register here</Text>
-          </Link>
+        <View className="mt-6">
+          <View className="flex-row justify-center">
+            <Text className="text-light-muted">Don't have an account? </Text>
+            <Link href="/(auth)/register" asChild>
+              <Text className="text-primary font-bold">Register here</Text>
+            </Link>
+          </View>
+
+          <View className="mt-4 items-center">
+            <View className="flex-row items-center">
+              <Ionicons name="shield-checkmark-outline" size={15} color={colors.muted} style={{ marginRight: 6 }} />
+              <Text className="text-light-muted text-[11.5px] font-medium">
+                Single-phone verified · No GPS or camera · Encrypted
+              </Text>
+            </View>
+          </View>
         </View>
       }
     >
@@ -83,7 +95,6 @@ export default function LoginScreen() {
  placeholder="name@university.edu"
  keyboardType="email-address"
  autoCapitalize="none"
- icon="mail-outline"
  onBlur={onBlur}
  onChangeText={onChange}
  value={value}
@@ -100,7 +111,6 @@ export default function LoginScreen() {
  label="Password"
  placeholder="Enter your password"
  secureTextEntry
- icon="lock-closed-outline"
  onBlur={onBlur}
  onChangeText={onChange}
  value={value}

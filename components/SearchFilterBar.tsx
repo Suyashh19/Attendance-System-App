@@ -32,8 +32,8 @@ export function SearchFilterBar({
   return (
     <View>
       <View className="flex-row items-center">
-        <View className="flex-1 flex-row items-center bg-light-card border border-light-border rounded-2xl px-4 h-[52px]">
-          <Ionicons name="search" size={18} color={colors.subtle} style={{ marginRight: 10 }} />
+        <View className="flex-1 min-w-0 flex-row items-center bg-light-card border border-light-border rounded-2xl px-3.5 h-[52px]">
+          <Ionicons name="search" size={18} color={colors.subtle} style={{ marginRight: 8 }} />
           <TextInput
             value={value}
             onChangeText={onChangeText}
@@ -43,7 +43,8 @@ export function SearchFilterBar({
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
-            className="flex-1 text-light-text font-medium text-[15px] h-full"
+            className="flex-1 min-w-0 text-light-text font-medium text-[14px] h-full"
+            style={{ paddingVertical: 0, includeFontPadding: false }}
           />
           {value ? (
             <TouchableOpacity

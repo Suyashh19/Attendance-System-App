@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Modal } from 'react-native';
+import { View, Modal, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from './Button';
@@ -13,10 +13,12 @@ interface FacultySessionModalProps {
   subjectName: string;
   correctCode: string;
   presentCount?: number;
-  /** Approved students in the class; draws one square for each */
+  /** Approved students in the class */
   totalEnrolled?: number;
   /** Seconds the attendance window stays open (from the server) */
   duration?: number;
+  /** Original session window set by faculty (used to show End Session for >20s sessions) */
+  configuredDuration?: number;
   /** Changes for every new session so the countdown restarts */
   sessionKey?: string | number;
   /** True while the end request is in flight */
@@ -34,6 +36,7 @@ export function FacultySessionModal({
   presentCount = 0,
   totalEnrolled = 0,
   duration = 15,
+  configuredDuration,
   sessionKey,
   ending = false,
   onEndSession
@@ -51,7 +54,10 @@ export function FacultySessionModal({
   useEffect(() => {
     if (!visible || !windowClosed) return;
     const timer = setTimeout(() => onEndSessionRef.current(), AUTO_END_DELAY_MS);
-    return () => clearTimeout(timer);
+    const totalWindowSeconds = configuredDuration ?? duration;
+  const showEarlyEnd = !windowClosed && totalWindowSeconds > 20;
+
+  return () => clearTimeout(timer);
   }, [visible, windowClosed]);
 
   // Stable callback for timer
@@ -61,8 +67,9 @@ export function FacultySessionModal({
 
   const digits = String(correctCode).split('');
   const digitSize = digits.length <= 4 ? 52 : digits.length <= 6 ? 38 : 26;
-  // Squares shrink for a big class so the whole room stays on screen
-  const seatSize = totalEnrolled > 90 ? 9 : totalEnrolled > 48 ? 12 : 16;
+
+  const totalWindowSeconds = configuredDuration ?? duration;
+  const showEarlyEnd = !windowClosed && totalWindowSeconds > 20;
 
   return (
     <Modal visible={visible} animationType="slide" transparent statusBarTranslucent>
@@ -107,27 +114,6 @@ export function FacultySessionModal({
                 {totalEnrolled > 0 ? `${presentCount} of ${totalEnrolled} marked present` : `${presentCount} marked present`}
               </Text>
             </View>
-
-            {/* The room: one square per enrolled student, filling in as they mark */}
-            {totalEnrolled > 0 && (
-              <View
-                className="flex-row flex-wrap justify-center mt-4 px-2"
-                accessibilityLabel={`${presentCount} of ${totalEnrolled} students present`}
-              >
-                {Array.from({ length: totalEnrolled }, (_, i) => (
-                  <View
-                    key={i}
-                    style={{
-                      width: seatSize,
-                      height: seatSize,
-                      margin: 2.5,
-                      borderRadius: 3,
-                      backgroundColor: i < presentCount ? colors.success : colors.border,
-                    }}
-                  />
-                ))}
-              </View>
-            )}
           </View>
 
           <View className="items-center mt-8">
@@ -147,16 +133,52 @@ export function FacultySessionModal({
 
         <View>
           <Text className="text-white/60 text-center text-[13px] leading-5 px-2">
-            Show this code to your students. They have {duration} seconds to type it on their devices. Compare the present count with the headcount in the room.
+            Show this code to your students.
           </Text>
-          <Button
-            title={windowClosed ? 'View Summary' : 'End Attendance Session'}
-            onPress={onEndSession}
-            loading={ending}
-            variant={windowClosed ? 'primary' : 'dangerSoft'}
-            icon={windowClosed ? 'stats-chart' : 'stop-circle-outline'}
-            className="mt-5 w-full"
-          />
+          {showEarlyEnd && (
+            <TouchableOpacity
+              onPress={onEndSession}
+              disabled={ending}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="End attendance session early"
+              style={{
+                marginTop: 16,
+                alignSelf: 'center',
+                height: 44,
+                paddingHorizontal: 22,
+                borderRadius: 16,
+                backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.26)',
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: ending ? 0.6 : 1,
+              }}
+            >
+              {ending ? (
+                <ActivityIndicator size="small" color={colors.white} />
+              ) : (
+                <>
+                  <Ionicons name="stop-circle-outline" size={16} color="rgba(255,255,255,0.9)" style={{ marginRight: 7 }} />
+                  <Text className="text-white/95 text-[13.5px] font-semibold">
+                    End Session
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
+          {windowClosed && (
+            <Button
+              title="View Summary"
+              onPress={onEndSession}
+              loading={ending}
+              variant="primary"
+              icon="stats-chart"
+              className="mt-5 w-full"
+            />
+          )}
         </View>
       </Hero>
     </Modal>

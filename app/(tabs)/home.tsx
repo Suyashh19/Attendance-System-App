@@ -3,6 +3,7 @@ import { View, FlatList, RefreshControl, ActivityIndicator, TouchableOpacity, Ap
 import { showAlert } from '../../store/dialogStore';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
  getMySubjects, 
@@ -22,6 +23,8 @@ import { TabSkeleton } from '../../components/Skeleton';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { FacultySessionModal } from '../../components/FacultySessionModal';
 import { AttendanceSummaryModal } from '../../components/AttendanceSummaryModal';
+import { FeedbackSheet } from '../../components/FeedbackSheet';
+import { useReviewPromptStore } from '../../services/storeReview';
 import { useSocket } from '../../hooks/useSocket';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -54,6 +57,10 @@ const FINAL_CARD_CLEARANCE = 24; // Extra space so the final subject card clears
 
 export default function HomeScreen() {
  const router = useRouter();
+ const isFocused = useIsFocused();
+ const pendingReviewPrompt = useReviewPromptStore((s) => s.pendingPrompt);
+ const recordPositiveMoment = useReviewPromptStore((s) => s.recordPositiveMoment);
+ const markPromptHandled = useReviewPromptStore((s) => s.markPromptHandled);
  const insets = useSafeAreaInsets();
  const queryClient = useQueryClient();
  const user = useAuthStore((s) => s.user);
@@ -109,28 +116,12 @@ export default function HomeScreen() {
  const isFaculty = user?.role === 'faculty';
  const isStudent = user?.role === 'student';
 
- // Faculty Onboarding Tour check on first login
- const checkShouldShowTour = useOnboardingStore((s) => s.checkShouldShow);
- const showWelcome = useOnboardingStore((s) => s.showWelcome);
+ // Optional Uno walkthrough state (launched on demand from Settings)
  const isTourActive = useOnboardingStore((s) => s.isActive);
- const isWelcomeActive = useOnboardingStore((s) => s.showWelcomeIntro);
  const openDemoSession = useOnboardingStore((s) => s.openDemoSession);
  const currentStepIndex = useOnboardingStore((s) => s.currentStepIndex);
  const advanceActionStep = useOnboardingStore((s) => s.advanceActionStep);
  const currentTourStep = INTERACTIVE_TOUR_STEPS[currentStepIndex];
-
- useEffect(() => {
-   if (isFaculty && user?.id && !isTourActive && !isWelcomeActive) {
-     checkShouldShowTour(user.id, true).then((shouldShow) => {
-       if (shouldShow) {
-         const timer = setTimeout(() => {
-           showWelcome();
-         }, 600);
-         return () => clearTimeout(timer);
-       }
-     });
-   }
- }, [isFaculty, user?.id, isTourActive, isWelcomeActive, checkShouldShowTour, showWelcome]);
 
  // Students: classes attended per subject, shown on each card
  const { data: history, refetch: refetchHistory } = useQuery({
@@ -388,7 +379,12 @@ export default function HomeScreen() {
  const windowSeconds = windowMs > 0 ? Math.ceil(windowMs / 1000) : (session.windowSeconds || 15);
 
  setLiveCount(null);
- setFacultyActiveSession({ ...session, subjectName: subject.name, windowSeconds });
+ setFacultyActiveSession({
+   ...session,
+   subjectName: subject.name,
+   windowSeconds,
+   configuredWindowSeconds: session.windowSeconds || sessionSeconds,
+ });
  setActiveSessionId(session.id);
  } catch (err: any) {
  showAlert('Could not start session', getErrorMessage(err, 'Failed to start session. Please try again.'));
@@ -455,7 +451,11 @@ export default function HomeScreen() {
 
  if (remainingMs > 0) {
  setLiveCount({ sessionId: Number(session.id), presentCount: session.presentCount ?? 0 });
- setFacultyActiveSession({ ...session, windowSeconds: Math.ceil(remainingMs / 1000) });
+ setFacultyActiveSession({
+   ...session,
+   windowSeconds: Math.ceil(remainingMs / 1000),
+   configuredWindowSeconds: session.windowSeconds || Math.ceil(remainingMs / 1000),
+ });
  setActiveSessionId(session.id);
  } else {
  // The window is over but the session was never closed: close it and show the summary
@@ -573,11 +573,6 @@ export default function HomeScreen() {
  <Hero className="px-5 pb-6" style={{ paddingTop: insets.top + 16 }}>
  <View className="flex-row items-center">
  <TourTarget targetKey="tour_dashboard_header" borderRadius={24} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: 8 }}>
- {!isFaculty && (
- <View className="w-12 h-12 rounded-full bg-white/15 border border-white/10 items-center justify-center mr-3">
- <Ionicons name="school" size={22} color={colors.white} />
- </View>
- )}
  <View className="flex-1">
  <Text className="text-white text-[22px] font-extrabold" numberOfLines={1}>Hello, {firstName}</Text>
  </View>
@@ -950,6 +945,7 @@ export default function HomeScreen() {
  totalEnrolled={sessionRoster?.filter((s) => s.status === 'APPROVED').length ?? 0}
  sessionKey={facultyActiveSession?.id}
  duration={facultyActiveSession?.windowSeconds || 15}
+ configuredDuration={facultyActiveSession?.configuredWindowSeconds ?? facultyActiveSession?.windowSeconds ?? sessionSeconds}
  ending={isEndingSession}
  onEndSession={() => handleEndSession()}
  />
@@ -958,7 +954,26 @@ export default function HomeScreen() {
  visible={!!summaryData}
  sessionId={summaryData?.sessionId || null}
  attendances={summaryData?.attendances || []}
- onClose={() => setSummaryData(null)}
+ onClose={() => {
+   setSummaryData(null);
+   void recordPositiveMoment();
+ }}
+ />
+
+ <FeedbackSheet
+   visible={
+     isFocused &&
+     pendingReviewPrompt &&
+     !facultyActiveSession &&
+     !activeSessionId &&
+     !summaryData &&
+     !showCreateModal &&
+     !showEnrollModal
+   }
+   mode="milestone"
+   onClose={(optOut) => {
+     void markPromptHandled(optOut);
+   }}
  />
 
  {/* Global Activity Indicator for actions with Status */}

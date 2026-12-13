@@ -358,7 +358,7 @@ export const UNO_FEATURE_TOPICS: FeatureGuideTopic[] = [
   {
     id: 'preferences',
     title: 'Attendance Time & Preferences',
-    summary: 'Configure code countdown seconds (15s/30s) and preferences.',
+    summary: 'Configure code countdown seconds (10s–15s) and preferences.',
     icon: 'time-outline',
     stepId: 'settings_attendance_preferences',
     stepIndex: 9,

@@ -292,7 +292,7 @@ export default function HistoryScreen() {
  <SearchFilterBar
  value={query}
  onChangeText={setQuery}
- placeholder="Search by subject name or code"
+ placeholder="Search subjects or code"
  filterCount={filterCount}
  onOpenFilters={() => setShowFilters(true)}
  summary={`${filterSummary(filteredFacultySubjects.length, filters)} · ${facultyScopeLabel}`}
@@ -306,7 +306,7 @@ export default function HistoryScreen() {
  <SearchFilterBar
  value={recentQuery}
  onChangeText={setRecentQuery}
- placeholder="Search by subject or date, e.g. 12 oct"
+ placeholder="Search subject or date"
  filterCount={recentFilterCount}
  onOpenFilters={() => setShowFilters(true)}
  summary={`${recentSummary(visibleRecent.length, recentFilters, recentQuery, recentSubject?.name)} · ${facultyScopeLabel}`}

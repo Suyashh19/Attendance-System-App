@@ -36,6 +36,19 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         paddingTop: 6,
       }}
     >
+      {insets.bottom > 0 && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: insets.bottom,
+            backgroundColor: '#FFFFFF',
+          }}
+        />
+      )}
       <View
         className="flex-row items-center justify-around px-2 py-2"
         style={{

@@ -5,6 +5,7 @@ import { Text } from './Text';
 import { Hero } from './Hero';
 import { Card } from './Card';
 import { shadow } from '../constants/theme';
+import { PRELOGIN_SHADOW } from '../constants/welcomeContent';
 
 interface AuthShellProps {
   title: string;
@@ -39,12 +40,12 @@ export function AuthShell({ title, subtitle, children, footer }: AuthShellProps)
             />
           </View>
           <Text className="text-white text-[30px] font-extrabold text-center">{title}</Text>
-          <Text className="text-white/70 text-[15px] text-center mt-2 px-4 leading-5">{subtitle}</Text>
+          <Text className="text-white/80 text-[15px] text-center mt-2 px-4 leading-5">{subtitle}</Text>
           <View className="w-10 h-1 rounded-full bg-gold mt-5" />
         </Hero>
 
         <View className="px-5 -mt-14" style={{ paddingBottom: insets.bottom + 32 }}>
-          <Card className="p-6 rounded-[28px]">
+          <Card className="p-6 rounded-[28px]" style={PRELOGIN_SHADOW.card}>
             {children}
           </Card>
           {footer}

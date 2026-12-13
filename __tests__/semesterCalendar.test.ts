@@ -9,7 +9,7 @@ import {
 } from '../utils/academicYear';
 import { semesterRange, semesterSpanLabel } from '../utils/attendanceCalendar';
 import { semesterStart } from '../utils/exportRange';
-import { DEFAULT_SETTINGS, parseSettings, sameCalendar } from '../utils/settings';
+import { DEFAULT_SETTINGS, parseSettings, sameCalendar, SESSION_SECONDS_OPTIONS, validateCustomSessionSeconds } from '../utils/settings';
 
 // August to January is Odd, February to June is Even, July is the break
 const AUG_START = { oddStart: 8, oddEnd: 1, evenStart: 2, evenEnd: 6 };
@@ -128,16 +128,26 @@ describe('parseSettings', () => {
     expect(parseSettings(JSON.stringify({ confirmStart: false })).sessionSeconds).toBe(15);
   });
 
-  it('keeps any attendance time from 10 to 15 seconds', () => {
-    for (const seconds of [10, 11, 12, 13, 14, 15]) {
+  it('keeps any attendance time from 10 to 60 seconds', () => {
+    expect(SESSION_SECONDS_OPTIONS).toEqual([10, 15, 30]);
+    for (const seconds of [10, 15, 25, 30, 45, 60]) {
       expect(parseSettings(JSON.stringify({ sessionSeconds: seconds })).sessionSeconds).toBe(seconds);
     }
   });
 
-  it('replaces an attendance time outside 10-15 seconds with 15', () => {
-    for (const bad of [9, 16, 0, 60, 12.5, '12', null]) {
+  it('replaces an attendance time outside 10-60 seconds with 15', () => {
+    for (const bad of [9, 61, 0, -5, 120, 12.5, '12', null]) {
       expect(parseSettings(JSON.stringify({ sessionSeconds: bad })).sessionSeconds).toBe(15);
     }
+  });
+
+  it('validates custom session seconds input between 10 and 60', () => {
+    expect(validateCustomSessionSeconds('10')).toEqual({ value: 10, error: null });
+    expect(validateCustomSessionSeconds('45')).toEqual({ value: 45, error: null });
+    expect(validateCustomSessionSeconds('60')).toEqual({ value: 60, error: null });
+    expect(validateCustomSessionSeconds('9').value).toBeNull();
+    expect(validateCustomSessionSeconds('61').value).toBeNull();
+    expect(validateCustomSessionSeconds('').value).toBeNull();
   });
 
   it('replaces an unusable calendar but keeps the other settings', () => {

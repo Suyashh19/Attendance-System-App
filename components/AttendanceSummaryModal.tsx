@@ -1,8 +1,10 @@
-import React, { useState, useMemo } from 'react';
-import { View, TouchableOpacity, FlatList } from 'react-native';
+import React, { useState, useMemo, useRef } from 'react';
+import { View, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { editAttendanceRecord } from '../services/attendance';
+import { getErrorMessage } from '../services/api';
+import { showAlert } from '../store/dialogStore';
 import { colors } from '../constants/theme';
 import { Button } from './Button';
 import { Text } from './Text';
@@ -23,29 +25,75 @@ export function AttendanceSummaryModal({
   attendances: initialAttendances,
   onClose,
 }: AttendanceSummaryModalProps) {
+  const queryClient = useQueryClient();
   const [attendances, setAttendances] = useState(initialAttendances);
+  const attendancesRef = useRef(attendances);
+  attendancesRef.current = attendances;
+  // Per-student in-flight lock so tapping one row does not block updating other students
+  const [savingIds, setSavingIds] = useState<Set<number>>(new Set());
   // Default selected tab is iOS Users as requested
   const [selectedPlatform, setSelectedPlatform] = useState<'ios' | 'android'>('ios');
+
+  const setSavingFor = (studentId: number, on: boolean) =>
+    setSavingIds((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(studentId);
+      else next.delete(studentId);
+      return next;
+    });
 
   // Sync internal state if props change when opening
   React.useEffect(() => {
     if (visible) {
       setAttendances(initialAttendances);
+      setSavingIds(new Set());
       setSelectedPlatform('ios');
     }
   }, [visible, initialAttendances]);
 
-  const { mutate: editStatus, isPending } = useMutation({
+  const { mutate: editStatus } = useMutation({
     mutationFn: ({ studentId, status }: { studentId: number; status: string }) =>
       editAttendanceRecord(sessionId!, studentId, status, 'Manually updated by faculty'),
-    onSuccess: (data, variables) => {
+    onMutate: ({ studentId, status }) => {
+      setSavingFor(studentId, true);
+      const currentRow = attendancesRef.current.find((a) => a.studentId === studentId);
+      const prevSnapshot = currentRow
+        ? { status: currentRow.status, editedByFaculty: currentRow.editedByFaculty }
+        : null;
+
       setAttendances((prev) =>
         prev.map((a) =>
-          a.studentId === variables.studentId
-            ? { ...a, status: variables.status, editedByFaculty: true }
+          a.studentId === studentId
+            ? { ...a, status, editedByFaculty: true }
             : a
         )
       );
+
+      return { prevSnapshot };
+    },
+    onError: (err: any, variables, context) => {
+      if (context?.prevSnapshot) {
+        setAttendances((prev) =>
+          prev.map((a) =>
+            a.studentId === variables.studentId
+              ? {
+                  ...a,
+                  status: context.prevSnapshot!.status,
+                  editedByFaculty: context.prevSnapshot!.editedByFaculty,
+                }
+              : a
+          )
+        );
+      }
+      showAlert('Error', getErrorMessage(err, 'Failed to update attendance.'));
+    },
+    onSettled: (_data, _err, variables) => {
+      setSavingFor(variables.studentId, false);
+      if (sessionId != null) {
+        queryClient.invalidateQueries({ queryKey: ['session-details', Number(sessionId)] });
+      }
+      queryClient.invalidateQueries({ queryKey: ['recent-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['subject-analytics'] });
     },
   });
 
@@ -53,6 +101,30 @@ export function AttendanceSummaryModal({
     if (currentStatus === 'PRESENT') return 'ABSENT';
     if (currentStatus === 'ABSENT') return 'PRESENT';
     return 'PRESENT'; // default fallback for INVALID
+  };
+
+  const handleToggleStudent = (item: any) => {
+    if (!sessionId || savingIds.has(item.studentId)) return;
+
+    if (item.status === 'EXCUSED') {
+      showAlert(
+        'Student is excused',
+        `${item.student?.name || 'This student'} has approved leave for this lecture. Mark them present anyway?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Mark present',
+            onPress: () => editStatus({ studentId: item.studentId, status: 'PRESENT' }),
+          },
+        ]
+      );
+      return;
+    }
+
+    editStatus({
+      studentId: item.studentId,
+      status: getNextStatus(item.status),
+    });
   };
 
   const presentCount = attendances.filter((a) => a.status === 'PRESENT').length;
@@ -184,34 +256,39 @@ export function AttendanceSummaryModal({
             </Text>
           </View>
         }
-        renderItem={({ item }) => (
-          <View className="flex-row items-center py-3 border-b border-light-border">
-            <Avatar name={item.student.name} size={40} />
-            <View className="flex-1 mx-3">
-              <Text className="text-light-text text-[15px] font-bold" numberOfLines={1}>
-                {item.student.name}
-              </Text>
-              <Text className="text-light-muted text-xs font-medium mt-0.5">
-                {item.student.prn ? `PRN: ${item.student.prn}` : item.student.id}
-              </Text>
+        renderItem={({ item }) => {
+          const isSavingRow = savingIds.has(item.studentId);
+          return (
+            <View className="flex-row items-center py-3 border-b border-light-border">
+              <Avatar name={item.student.name} size={40} />
+              <View className="flex-1 mx-3">
+                <Text className="text-light-text text-[15px] font-bold" numberOfLines={1}>
+                  {item.student.name}
+                </Text>
+                <Text className="text-light-muted text-xs font-medium mt-0.5">
+                  {item.student.prn ? `PRN: ${item.student.prn}` : item.student.id}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => handleToggleStudent(item)}
+                disabled={isSavingRow}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: isSavingRow, busy: isSavingRow }}
+                accessibilityLabel={`${item.student.name} is ${item.status}. Tap to change.`}
+                style={{ opacity: isSavingRow ? 0.7 : 1 }}
+                className="flex-row items-center"
+              >
+                <StatusPill status={item.status} edited={item.editedByFaculty} />
+                {isSavingRow ? (
+                  <ActivityIndicator size="small" color={colors.primary} style={{ marginLeft: 8 }} />
+                ) : (
+                  <Ionicons name="swap-horizontal" size={14} color={colors.subtle} style={{ marginLeft: 6 }} />
+                )}
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              onPress={() =>
-                editStatus({
-                  studentId: item.studentId,
-                  status: getNextStatus(item.status),
-                })
-              }
-              disabled={isPending}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              accessibilityRole="button"
-              accessibilityLabel={`${item.student.name} is ${item.status}. Tap to change.`}
-              style={{ opacity: isPending ? 0.6 : 1 }}
-            >
-              <StatusPill status={item.status} edited={item.editedByFaculty} />
-            </TouchableOpacity>
-          </View>
-        )}
+          );
+        }}
       />
 
       <Button title="Done" onPress={onClose} className="mt-4" />

@@ -118,7 +118,6 @@ export default function ForgotPasswordScreen() {
                   placeholder="name@university.edu"
                   keyboardType="email-address"
                   autoCapitalize="none"
-                  icon="mail-outline"
                   onBlur={onBlur}
                   onChangeText={onChange}
                   value={value}
@@ -146,7 +145,6 @@ export default function ForgotPasswordScreen() {
      placeholder="6-digit code"
      keyboardType="number-pad"
      maxLength={6}
-     icon="keypad-outline"
      onBlur={onBlur}
      onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, 6))}
                       value={value}
@@ -163,7 +161,6 @@ export default function ForgotPasswordScreen() {
                       label="New Password"
                       placeholder="Min 6 characters"
                       secureTextEntry
-                      icon="lock-closed-outline"
                       onBlur={onBlur}
                       onChangeText={onChange}
                       value={value}

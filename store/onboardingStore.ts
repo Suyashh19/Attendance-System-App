@@ -169,7 +169,14 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
   },
 
   skipTour: async (userId) => {
-    set({ isActive: false, showWelcomeIntro: false, currentStepIndex: 0, isMinimized: false, isCreateModalOpen: false });
+    set({
+      isActive: false,
+      showWelcomeIntro: false,
+      currentStepIndex: 0,
+      isMinimized: false,
+      isCreateModalOpen: false,
+      isDemoSessionActive: false,
+    });
     if (userId) {
       try {
         await SecureStore.setItemAsync(getTourStorageKey(userId), 'true');

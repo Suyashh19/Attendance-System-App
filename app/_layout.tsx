@@ -4,8 +4,9 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { View } from 'react-native';
+import { View, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import * as NavigationBar from 'expo-navigation-bar';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
@@ -23,6 +24,7 @@ import { ServerWakeBanner } from '../components/ServerWakeBanner';
 import { DialogHost } from '../components/DialogHost';
 import { AppUpdateModal } from '../components/AppUpdateModal';
 import { useSettingsStore } from '../store/settingsStore';
+import { usePreLoginStore } from '../store/preLoginStore';
 import { UnoInteractiveAssistant } from '../components/onboarding/UnoInteractiveAssistant';
 
 import '../global.css';
@@ -41,21 +43,23 @@ SplashScreen.preventAutoHideAsync().catch(() => null);
 
 function AuthRedirectHandler() {
  const { isAuthenticated, isHydrated } = useAuthStore();
+ const { hasSeenIntro, isHydrated: isIntroHydrated } = usePreLoginStore();
  const segments = useSegments();
  const router = useRouter();
  const navigationState = useRootNavigationState();
 
  useEffect(() => {
- // Wait until navigation is mounted and auth state is hydrated
- if (!navigationState?.key || !isHydrated) return;
+ // Wait until navigation is mounted and auth + intro state are hydrated
+ if (!navigationState?.key || !isHydrated || !isIntroHydrated) return;
 
  const inAuthGroup = segments[0] === '(auth)';
  const isForgotPassword = segments[segments.length - 1] === 'forgot-password';
+ const targetAuthRoute = hasSeenIntro ? '/(auth)/login' : '/(auth)/welcome';
 
  if (!isAuthenticated && !inAuthGroup) {
- if (segments[segments.length - 1] !== 'login') {
+ if (segments[segments.length - 1] !== 'login' && segments[segments.length - 1] !== 'welcome') {
  const timer = setTimeout(() => {
- router.replace('/(auth)/login');
+ router.replace(targetAuthRoute);
  }, 1);
  return () => clearTimeout(timer);
  }
@@ -65,7 +69,7 @@ function AuthRedirectHandler() {
  }, 1);
  return () => clearTimeout(timer);
  }
- }, [isAuthenticated, segments, navigationState?.key, isHydrated]);
+ }, [isAuthenticated, segments, navigationState?.key, isHydrated, hasSeenIntro, isIntroHydrated]);
 
  return null;
 }
@@ -108,7 +112,7 @@ export default function RootLayout() {
  useEffect(() => {
  async function init() {
  try {
- await Promise.all([hydrate(), useSettingsStore.getState().hydrate()]);
+ await Promise.all([hydrate(), useSettingsStore.getState().hydrate(), usePreLoginStore.getState().hydrate()]);
  } catch (err) {
  console.warn('[RootLayout] Hydration error:', err);
  } finally {
@@ -122,6 +126,17 @@ export default function RootLayout() {
  useEffect(() => {
  if (isReady && fontsReady) SplashScreen.hideAsync().catch(() => null);
  }, [isReady, fontsReady]);
+
+ // Keep Android 3-button system navigation icons dark against the light app background
+ useEffect(() => {
+   if (Platform.OS === 'android') {
+     try {
+       NavigationBar.setStyle('light');
+     } catch {
+       // Ignore on unsupported environments
+     }
+   }
+ }, []);
 
  if (!isReady || !fontsReady) {
  return null;

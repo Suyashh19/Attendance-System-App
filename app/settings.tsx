@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, ScrollView, TouchableOpacity, Switch } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Switch, TextInput, Keyboard } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,12 +17,20 @@ import {
   validateCalendar,
   type SemesterCalendar,
 } from '../utils/academicYear';
-import { SESSION_SECONDS_OPTIONS, sameCalendar, type HomeStart } from '../utils/settings';
+import {
+  MIN_SESSION_SECONDS,
+  MAX_SESSION_SECONDS,
+  SESSION_SECONDS_OPTIONS,
+  sameCalendar,
+  validateCustomSessionSeconds,
+  type HomeStart,
+} from '../utils/settings';
 import { colors } from '../constants/theme';
 import { BottomSheet } from '../components/BottomSheet';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { ChangePasswordRow } from '../components/ChangePasswordRow';
+import { ManageAccountRow } from '../components/ManageAccountRow';
 import { Chip } from '../components/Chip';
 import { SectionLabel } from '../components/EmptyState';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -70,6 +78,28 @@ export default function SettingsScreen() {
   // Months are edited here and only take effect when saved
   const [draft, setDraft] = useState<SemesterCalendar>(saved);
   const [picking, setPicking] = useState<Field | null>(null);
+  const isCustomSeconds = !(SESSION_SECONDS_OPTIONS as readonly number[]).includes(sessionSeconds);
+  const [customSecondsInput, setCustomSecondsInput] = useState(
+    isCustomSeconds ? String(sessionSeconds) : ''
+  );
+  const [customSecondsError, setCustomSecondsError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!(SESSION_SECONDS_OPTIONS as readonly number[]).includes(sessionSeconds)) {
+      setCustomSecondsInput(String(sessionSeconds));
+    }
+  }, [sessionSeconds]);
+
+  const handleSaveCustomSeconds = () => {
+    const { value, error } = validateCustomSessionSeconds(customSecondsInput);
+    if (error || value === null) {
+      setCustomSecondsError(error);
+      return;
+    }
+    setCustomSecondsError(null);
+    update({ sessionSeconds: value });
+    Keyboard.dismiss();
+  };
 
   const problem = validateCalendar(draft);
   const changed = !sameCalendar(draft, saved);
@@ -108,11 +138,13 @@ export default function SettingsScreen() {
         ref={scrollRef}
         className="flex-1"
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <SectionLabel className="mb-3 ml-1">ACCOUNT</SectionLabel>
         <Card className="overflow-hidden mb-8">
-          <ChangePasswordRow />
+          <ChangePasswordRow divider />
+          <ManageAccountRow />
         </Card>
 
         {isFaculty && (
@@ -179,11 +211,67 @@ export default function SettingsScreen() {
                         key={seconds}
                         label={`${seconds}s`}
                         selected={sessionSeconds === seconds}
-                        onPress={() => update({ sessionSeconds: seconds })}
+                        onPress={() => {
+                          setCustomSecondsInput('');
+                          setCustomSecondsError(null);
+                          update({ sessionSeconds: seconds });
+                        }}
                         className="mr-2 mb-2"
                       />
                     ))}
                   </View>
+
+                  <Text className="text-light-muted text-xs font-medium mt-1 mb-2">
+                    Or enter custom seconds ({MIN_SESSION_SECONDS}s–{MAX_SESSION_SECONDS}s):
+                  </Text>
+                  <View className="flex-row items-center">
+                    <View
+                      className="flex-1 h-11 rounded-xl px-3.5 justify-center mr-2"
+                      style={{
+                        borderWidth: 1.5,
+                        borderColor: customSecondsError ? colors.danger : colors.border,
+                        backgroundColor: colors.bg,
+                      }}
+                    >
+                      <TextInput
+                        value={customSecondsInput}
+                        onChangeText={(text) => {
+                          setCustomSecondsInput(text.replace(/\D/g, '').slice(0, 2));
+                          if (customSecondsError) setCustomSecondsError(null);
+                        }}
+                        placeholder={`e.g. 25 (${MIN_SESSION_SECONDS}–${MAX_SESSION_SECONDS}s)`}
+                        placeholderTextColor={colors.subtle}
+                        selectionColor={colors.primary}
+                        keyboardType="number-pad"
+                        returnKeyType="done"
+                        maxLength={2}
+                        onSubmitEditing={handleSaveCustomSeconds}
+                        className="text-light-text font-semibold text-[14px] h-full"
+                        accessibilityLabel="Custom attendance time in seconds"
+                      />
+                    </View>
+                    <TouchableOpacity
+                      onPress={handleSaveCustomSeconds}
+                      activeOpacity={0.8}
+                      accessibilityRole="button"
+                      accessibilityLabel="Apply custom attendance time"
+                      className="h-11 px-4 rounded-xl bg-primary items-center justify-center"
+                      style={{ backgroundColor: colors.primary }}
+                    >
+                      <Text className="text-white text-sm font-bold">Set</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {customSecondsError ? (
+                    <View className="flex-row items-center mt-2">
+                      <Ionicons name="alert-circle" size={14} color={colors.danger} style={{ marginRight: 5 }} />
+                      <Text className="text-danger text-xs font-medium flex-1">{customSecondsError}</Text>
+                    </View>
+                  ) : isCustomSeconds ? (
+                    <Text className="text-primary text-xs font-semibold mt-2">
+                      Active custom window: {sessionSeconds}s
+                    </Text>
+                  ) : null}
                 </View>
 
                 <View className="px-4 py-4 flex-row items-center border-b border-light-border">
@@ -219,39 +307,39 @@ export default function SettingsScreen() {
               </Card>
             </TourTarget>
 
-            <SectionLabel className="mt-8 mb-3 ml-1">UNO ASSISTANT & GUIDES</SectionLabel>
+            <SectionLabel className="mt-8 mb-3 ml-1">HELP & FEATURE GUIDES</SectionLabel>
             <Card className="overflow-hidden mb-3">
               <TouchableOpacity
-                onPress={handleRestartTour}
+                onPress={openFeatureGuides}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel="Restart full walkthrough with Uno"
+                accessibilityLabel="Open Uno feature guides and live demo"
                 className="px-4 py-4 flex-row items-center border-b border-light-border"
               >
-                <UnoAvatar size="md" />
+                <View className="w-10 h-10 rounded-2xl bg-light-primaryBg items-center justify-center">
+                  <Ionicons name="list" size={18} color={colors.primary} />
+                </View>
                 <View className="flex-1 ml-3 mr-2">
-                  <Text className="text-light-text font-bold text-[15px]">Restart Full Tour with Uno</Text>
+                  <Text className="text-light-text font-bold text-[15px]">Feature Guides & Live Demo</Text>
                   <Text className="text-light-muted text-xs font-medium mt-0.5">
-                    Replay the complete step-by-step product walkthrough.
+                    Try the attendance demo or view guides for Subjects, Leaves, and Reports.
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.subtle} />
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={openFeatureGuides}
+                onPress={handleRestartTour}
                 activeOpacity={0.7}
                 accessibilityRole="button"
-                accessibilityLabel="Open Uno feature guides"
+                accessibilityLabel="Start optional walkthrough with Uno"
                 className="px-4 py-4 flex-row items-center"
               >
-                <View className="w-10 h-10 rounded-2xl bg-light-primaryBg items-center justify-center">
-                  <Ionicons name="list" size={18} color={colors.primary} />
-                </View>
+                <UnoAvatar size="md" />
                 <View className="flex-1 ml-3 mr-2">
-                  <Text className="text-light-text font-bold text-[15px]">Uno Feature Guides</Text>
+                  <Text className="text-light-text font-bold text-[15px]">Interactive Walkthrough with Uno</Text>
                   <Text className="text-light-muted text-xs font-medium mt-0.5">
-                    Browse individual guides: Semesters, Subjects, Leaves, and Reports.
+                    Take an optional step-by-step tour anytime.
                   </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color={colors.subtle} />

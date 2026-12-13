@@ -9,7 +9,7 @@ import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { Ionicons } from '@expo/vector-icons';
 import { useDeviceId } from '../../hooks/useDeviceId';
-import { updatePrn, deleteAccount, requestDeviceChange, confirmDeviceChange } from '../../services/auth';
+import { updatePrn, requestDeviceChange, confirmDeviceChange } from '../../services/auth';
 import { maskEmail } from '../../utils/maskEmail';
 import { getErrorMessage, SERVER_URL } from '../../services/api';
 import { colors } from '../../constants/theme';
@@ -19,10 +19,10 @@ import { Card } from '../../components/Card';
 import { BottomSheet } from '../../components/BottomSheet';
 import { SectionLabel } from '../../components/EmptyState';
 import { SettingsRow } from '../../components/SettingsRow';
+import { FeedbackSheet } from '../../components/FeedbackSheet';
 import { useAppUpdateStore, getCurrentAppVersion } from '../../services/versionCheck';
+import { SUPPORT_EMAIL } from '../../services/storeReview';
 
-// Shown in the Help section as "Contact support"
-const SUPPORT_EMAIL = 'spgroup177@gmail.com';
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.suyashpatil.attendance';
 
 export default function ProfileScreen() {
@@ -34,16 +34,12 @@ export default function ProfileScreen() {
  const [prnInput, setPrnInput] = useState('');
  const [isUpdating, setIsUpdating] = useState(false);
 
- // Delete Account State
- const [isDeleteModalVisible, setDeleteModalVisible] = useState(false);
- const [deletePassword, setDeletePassword] = useState('');
- const [isDeleting, setIsDeleting] = useState(false);
-
  // Device Change State
  const [isDeviceModalVisible, setDeviceModalVisible] = useState(false);
  const [deviceOtp, setDeviceOtp] = useState('');
  const [isRequestingDeviceOtp, setIsRequestingDeviceOtp] = useState(false);
  const [isConfirmingDevice, setIsConfirmingDevice] = useState(false);
+ const [isFeedbackVisible, setFeedbackVisible] = useState(false);
  const { triggerCheck, isChecking } = useAppUpdateStore();
 
  const handleCheckUpdate = async () => {
@@ -157,32 +153,6 @@ export default function ProfileScreen() {
  showAlert('Could not link phone', getErrorMessage(err, 'Please try again.'));
  } finally {
  setIsConfirmingDevice(false);
- }
- };
-
- // Opens the password sheet: deleting needs the account password, not just a tap
- const confirmDeleteAccount = () => {
- setDeletePassword('');
- setDeleteModalVisible(true);
- };
-
- const handleDeleteAccount = async () => {
- if (!deletePassword) {
- showAlert('Error', 'Enter your password to delete your account.');
- return;
- }
- try {
- setIsDeleting(true);
- await deleteAccount(deletePassword);
- setDeleteModalVisible(false);
- await logout();
- router.replace('/(auth)/login');
- showAlert('Account Deleted', 'Your data has been removed from our servers.');
- } catch (err: any) {
- showAlert('Could not delete account', getErrorMessage(err, 'Please try again.'));
- } finally {
- setIsDeleting(false);
- setDeletePassword('');
  }
  };
 
@@ -345,6 +315,13 @@ export default function ProfileScreen() {
  <SectionLabel className="mb-3 ml-1">HELP</SectionLabel>
  <Card className="overflow-hidden mb-6">
  <SettingsRow
+ icon="star"
+ title="Rate us"
+ subtitle="Rate Attendance System on Google Play"
+ onPress={() => setFeedbackVisible(true)}
+ divider
+ />
+ <SettingsRow
  icon="help-buoy"
  title="Contact support"
  subtitle="Email us if something is not working"
@@ -356,17 +333,6 @@ export default function ProfileScreen() {
  title="Privacy policy"
  subtitle="How your data is used"
  onPress={() => openLink(`${SERVER_URL}/privacy`)}
- />
- </Card>
-
- <Text className="text-danger font-bold text-xs tracking-widest mb-3 ml-1">DANGER ZONE</Text>
- <Card className="overflow-hidden" style={{ borderColor: `${colors.danger}33` }}>
- <SettingsRow
- icon="trash"
- title="Delete Account"
- subtitle="Permanently removes your data"
- tone="danger"
- onPress={confirmDeleteAccount}
  />
  </Card>
 
@@ -414,26 +380,11 @@ export default function ProfileScreen() {
  />
  </BottomSheet>
 
- {/* Delete Account Modal */}
- <BottomSheet
- visible={isDeleteModalVisible}
- onClose={() => !isDeleting && setDeleteModalVisible(false)}
- title="Delete Account"
- subtitle="This permanently deletes your profile and attendance records. It cannot be undone."
- >
- <Input
- label="Enter your password to confirm"
- secureTextEntry
- icon="lock-closed-outline"
- value={deletePassword}
- onChangeText={setDeletePassword}
- autoCapitalize="none"
+ <FeedbackSheet
+   visible={isFeedbackVisible}
+   mode="manual"
+   onClose={() => setFeedbackVisible(false)}
  />
- <View className="flex-row mt-2">
- <Button title="Cancel" variant="outline" onPress={() => setDeleteModalVisible(false)} disabled={isDeleting} className="flex-1 mr-3" />
- <Button title="Delete" variant="danger" onPress={handleDeleteAccount} loading={isDeleting} disabled={!deletePassword} className="flex-1" />
- </View>
- </BottomSheet>
 
  </ScrollView>
  );

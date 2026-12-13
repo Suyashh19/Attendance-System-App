@@ -3,10 +3,10 @@ import { DEFAULT_CALENDAR, validateCalendar, type SemesterCalendar } from './aca
 /** Which view the faculty's Subjects tab opens on. */
 export type HomeStart = 'semester' | 'years';
 
-/** How long students get to type the code; the server accepts the same range. */
+/** Allowed attendance code window in seconds (10s to 1 minute). */
 export const MIN_SESSION_SECONDS = 10;
-export const MAX_SESSION_SECONDS = 15;
-export const SESSION_SECONDS_OPTIONS = [10, 11, 12, 13, 14, 15];
+export const MAX_SESSION_SECONDS = 60;
+export const SESSION_SECONDS_OPTIONS = [10, 15, 30] as const;
 
 export interface AppSettings {
   /** The months each semester runs (faculty) */
@@ -55,6 +55,19 @@ export function parseSettings(raw: string | null | undefined): AppSettings {
 
 export function isSessionSeconds(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= MIN_SESSION_SECONDS && (value as number) <= MAX_SESSION_SECONDS;
+}
+
+/** Validates a manual seconds input string against the allowed 10s–60s window. */
+export function validateCustomSessionSeconds(raw: string): { value: number | null; error: string | null } {
+  const trimmed = raw.trim();
+  if (!trimmed || !/^\d+$/.test(trimmed)) {
+    return { value: null, error: `Enter a whole number between ${MIN_SESSION_SECONDS} and ${MAX_SESSION_SECONDS} seconds.` };
+  }
+  const parsed = Number(trimmed);
+  if (!isSessionSeconds(parsed)) {
+    return { value: null, error: `Attendance time must be between ${MIN_SESSION_SECONDS} and ${MAX_SESSION_SECONDS} seconds (1 minute).` };
+  }
+  return { value: parsed, error: null };
 }
 
 export function sameCalendar(a: SemesterCalendar, b: SemesterCalendar): boolean {

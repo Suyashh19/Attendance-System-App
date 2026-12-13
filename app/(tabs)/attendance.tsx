@@ -11,6 +11,7 @@ import { getErrorMessage } from '../../services/api';
 import { useSocket } from '../../hooks/useSocket';
 import { useAuthStore } from '../../store/authStore';
 import { useProctoring } from '../../hooks/useProctoring';
+import { useReviewPromptStore } from '../../services/storeReview';
 import { isInCall } from '../../modules/call-state';
 import { VIOLATION_MESSAGES, resultAfterViolation } from '../../utils/proctoring';
 
@@ -380,6 +381,9 @@ export default function AttendanceScreen() {
  if (result.status) {
  setResultStatus(result.status);
  setResultMessage(result.reason || undefined);
+ if (result.status === 'PRESENT') {
+  void useReviewPromptStore.getState().recordPositiveMoment();
+ }
  setIsSubmitting(false);
  queryClient.invalidateQueries({ queryKey: ['history'] });
  }

@@ -5,6 +5,7 @@ import { storeToken, clearToken, getStoredToken } from '../services/auth';
 import { initSocket, disconnectSocket } from '../services/socket';
 import { setUnauthorizedHandler } from '../services/api';
 import { clearQueryCache } from '../services/queryClient';
+import { usePreLoginStore } from './preLoginStore';
 
 // The profile is kept on the phone so the right home screen shows at once,
 // without waiting for /auth/me from a server that may be asleep.
@@ -66,6 +67,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     }
 
     saveUser(finalUser);
+    usePreLoginStore.getState().markIntroSeen();
     set({ token, user: finalUser, isAuthenticated: true });
   },
 
@@ -74,6 +76,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     await SecureStore.deleteItemAsync(USER_KEY).catch(() => null);
     await clearQueryCache().catch(() => null);
     disconnectSocket();
+    usePreLoginStore.getState().markIntroSeen();
     set({ token: null, user: null, isAuthenticated: false, deviceId: null });
   },
 

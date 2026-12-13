@@ -166,15 +166,45 @@ export default function LectureDetailScreen() {
             {/* Stats Card */}
             <Card className="p-5 mb-6 flex-row items-center">
               <ProgressRing percent={rate} size={96} strokeWidth={10} color={rateTone}>
-                <Text className="text-2xl font-extrabold" style={{ color: rateTone }}>{rate}%</Text>
-              </ProgressRing>
-              <View className="flex-1 ml-5">
-                <Text className="text-light-muted font-bold text-xs uppercase tracking-widest mb-1">Attendance Rate</Text>
-                <Text className="text-success text-[28px] font-extrabold">
-                  {presentCount}
-                  <Text className="text-light-muted text-base font-semibold"> / {students.length}</Text>
+                <Text
+                  className="font-extrabold text-center"
+                  style={{
+                    color: rateTone,
+                    fontSize: 21,
+                    lineHeight: 25,
+                    includeFontPadding: false,
+                  }}
+                >
+                  {rate}%
                 </Text>
-                <Text className="text-light-muted text-[11px] font-bold tracking-wide">STUDENTS PRESENT</Text>
+              </ProgressRing>
+              <View className="flex-1 ml-5 justify-center items-start">
+                <Text
+                  className="text-light-muted font-bold uppercase"
+                  style={{ fontSize: 11, lineHeight: 16, letterSpacing: 1.1 }}
+                >
+                  Attendance Rate
+                </Text>
+                <View className="flex-row items-baseline my-1">
+                  <Text
+                    className="text-success font-extrabold"
+                    style={{ fontSize: 28, lineHeight: 32, includeFontPadding: false }}
+                  >
+                    {presentCount}
+                  </Text>
+                  <Text
+                    className="text-light-muted font-semibold"
+                    style={{ fontSize: 16, lineHeight: 22, marginLeft: 4, includeFontPadding: false }}
+                  >
+                    / {students.length}
+                  </Text>
+                </View>
+                <Text
+                  className="text-light-muted font-bold uppercase"
+                  style={{ fontSize: 11, lineHeight: 16, letterSpacing: 1.1 }}
+                >
+                  Students Present
+                </Text>
               </View>
             </Card>
 

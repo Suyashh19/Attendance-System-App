@@ -43,9 +43,9 @@ export function getCurrentAppVersion(): string {
     Constants.appOwnership === 'expo' ||
     Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
   if (isExpoGo) {
-    return Constants.expoConfig?.version || '1.2.6';
+    return Constants.expoConfig?.version || '1.2.7';
   }
-  return Application.nativeApplicationVersion || Constants.expoConfig?.version || '1.2.6';
+  return Application.nativeApplicationVersion || Constants.expoConfig?.version || '1.2.7';
 }
 
 export function getCurrentVersionCode(): number {

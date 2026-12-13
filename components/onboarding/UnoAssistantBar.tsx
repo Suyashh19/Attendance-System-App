@@ -441,7 +441,7 @@ export function UnoAssistantBar() {
           </View>
         )}
 
-        {/* Header: Uno Persona Tag, Topic Pill, Minimize & Skip */}
+        {/* Header: Uno Persona Tag, Topic Pill, Minimize & Close */}
         <View className="flex-row items-center justify-between mb-2">
           <View className="flex-row items-center flex-1 mr-2">
             <View className="bg-primary/10 p-0.5 rounded-full mr-2">
@@ -462,12 +462,12 @@ export function UnoAssistantBar() {
             </View>
           </View>
 
-          <View className="flex-row items-center space-x-1">
+          <View className="flex-row items-center">
             <TouchableOpacity
               onPress={toggleMinimized}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               activeOpacity={0.7}
-              className="w-7 h-7 rounded-full bg-white border border-primary/20 items-center justify-center mr-1"
+              className="w-7 h-7 rounded-full bg-white border border-primary/20 items-center justify-center mr-1.5"
               accessibilityRole="button"
               accessibilityLabel="Minimize assistant"
             >
@@ -478,11 +478,11 @@ export function UnoAssistantBar() {
               onPress={handleSkip}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               activeOpacity={0.7}
+              className="w-7 h-7 rounded-full bg-white border border-primary/20 items-center justify-center"
               accessibilityRole="button"
-              accessibilityLabel="Skip tutorial"
-              className="px-1.5 py-0.5"
+              accessibilityLabel="Abort Uno guide"
             >
-              <Text className="text-light-subtle text-xs font-semibold">Skip</Text>
+              <Ionicons name="close" size={16} color={colors.muted} />
             </TouchableOpacity>
           </View>
         </View>

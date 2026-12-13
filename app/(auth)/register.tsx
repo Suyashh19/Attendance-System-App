@@ -12,6 +12,7 @@ import { Text } from '../../components/Text';
 import { registerUser, loginUser, sendSignupOtp, verifySignupOtp } from '../../services/auth';
 import { useAuthStore } from '../../store/authStore';
 import { useDeviceId } from '../../hooks/useDeviceId';
+import { usePreLoginStore } from '../../store/preLoginStore';
 import { Ionicons } from '@expo/vector-icons';
 import type { UserRole } from '../../types';
 import { colors } from '../../constants/theme';
@@ -39,11 +40,12 @@ const STEPS = ['email', 'otp', 'details'] as const;
 const STEP_LABELS = { email: 'Your email', otp: 'Verify code', details: 'Your profile' };
 
 const ROLES = [
- { value: 'student' as const, label: 'Student', icon: 'school' as const },
- { value: 'faculty' as const, label: 'Faculty', icon: 'briefcase' as const },
+ { value: 'student' as const, label: 'Student', icon: 'school-outline' as const },
+ { value: 'faculty' as const, label: 'Faculty', icon: 'briefcase-outline' as const },
 ];
 
 export default function RegisterScreen() {
+ const preferredRole = usePreLoginStore((s) => s.preferredRole);
  const [step, setStep] = useState<'email' | 'otp' | 'details'>('email');
  const [loading, setLoading] = useState(false);
  const [cooldown, setCooldown] = useState(0);
@@ -67,7 +69,7 @@ export default function RegisterScreen() {
  email: '',
  otp: '',
  password: '',
- role: 'student',
+ role: preferredRole ?? 'student',
  },
  });
 
@@ -156,11 +158,13 @@ export default function RegisterScreen() {
             : 'Complete your profile'
       }
       footer={
-        <View className="flex-row justify-center mt-6">
-          <Text className="text-light-muted">Already have an account? </Text>
-          <Link href="/(auth)/login" asChild>
-            <Text className="text-primary font-bold">Sign In</Text>
-          </Link>
+        <View className="mt-6">
+          <View className="flex-row justify-center">
+            <Text className="text-light-muted">Already have an account? </Text>
+            <Link href="/(auth)/login" asChild>
+              <Text className="text-primary font-bold">Sign In</Text>
+            </Link>
+          </View>
         </View>
       }
     >
@@ -191,7 +195,6 @@ export default function RegisterScreen() {
      placeholder="name@university.edu"
      keyboardType="email-address"
      autoCapitalize="none"
-     icon="mail-outline"
      onBlur={onBlur}
      onChangeText={onChange}
      value={value}
@@ -205,6 +208,12 @@ export default function RegisterScreen() {
      loading={loading}
      className="mt-4"
      />
+     <View className="flex-row items-center justify-center mt-4">
+       <Ionicons name="shield-checkmark-outline" size={15} color={colors.muted} style={{ marginRight: 6 }} />
+       <Text className="text-light-muted text-xs font-medium">
+         We verify your email with a 6-digit code. No spam, ever.
+       </Text>
+     </View>
    </>
  )}
 
@@ -219,7 +228,6 @@ export default function RegisterScreen() {
      placeholder="6-digit code"
      keyboardType="number-pad"
      maxLength={6}
-     icon="keypad-outline"
      onBlur={onBlur}
      onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, 6))}
      value={value}
@@ -274,10 +282,10 @@ export default function RegisterScreen() {
    backgroundColor: selected ? colors.primaryBg : colors.bg,
    }}
    >
-   <View className={`w-11 h-11 rounded-full items-center justify-center mb-2 ${selected ? 'bg-primary' : 'bg-light-card'}`}>
-   <Ionicons name={icon} size={20} color={selected ? colors.white : colors.muted} />
+   <View className={`w-11 h-11 rounded-full items-center justify-center mb-2 ${selected ? 'bg-primary' : 'bg-light-primaryBg'}`}>
+   <Ionicons name={icon} size={18} color={selected ? colors.white : colors.primary} />
    </View>
-   <Text className={`font-bold ${selected ? 'text-primary' : 'text-light-muted'}`}>{label}</Text>
+   <Text className={`font-bold ${selected ? 'text-primary' : 'text-light-text'}`}>{label}</Text>
    </TouchableOpacity>
    );
    })}
@@ -290,8 +298,6 @@ export default function RegisterScreen() {
    render={({ field: { onChange, onBlur, value } }) => (
    <Input
    label="Full Name"
-   placeholder="John Doe"
-   icon="person-outline"
    onBlur={onBlur}
    onChangeText={onChange}
    value={value}
@@ -309,7 +315,6 @@ export default function RegisterScreen() {
    label="PRN (Permanent Reg. No.)"
    placeholder="e.g. 1032210001"
    keyboardType="numeric"
-   icon="id-card-outline"
    onBlur={onBlur}
    onChangeText={onChange}
    value={value || ''}
@@ -325,9 +330,8 @@ export default function RegisterScreen() {
    render={({ field: { onChange, onBlur, value } }) => (
    <Input
    label="Password"
-   placeholder="Min 6 characters"
+   placeholder="Min 4 chars, 1 special, 2 numbers"
    secureTextEntry
-   icon="lock-closed-outline"
    onBlur={onBlur}
    onChangeText={onChange}
    value={value}

@@ -4,7 +4,7 @@ import { create } from 'zustand';
 
 // Set EXPO_PUBLIC_SERVER_URL (e.g. in a .env file) to point the app at a local or staging backend
 export const SERVER_URL = (
-  process.env.EXPO_PUBLIC_SERVER_URL || 'https://attendance-system-backend-uqgy.onrender.com'
+  process.env.EXPO_PUBLIC_SERVER_URL || 'https://attendance-system-api-d3h9gyhua0febufc.centralindia-01.azurewebsites.net'
 ).replace(/\/+$/, '');
 
 export const BASE_URL = `${SERVER_URL}/api`;

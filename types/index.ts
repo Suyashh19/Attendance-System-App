@@ -135,6 +135,7 @@ export interface SessionStartedPayload {
 export interface SessionEndedPayload {
   sessionId: string | number;
   subjectId: string | number;
+  deleted?: boolean;
 }
 
 export interface AttendanceCountPayload {
@@ -207,7 +208,9 @@ export interface SessionStudentAttendance {
 export interface SessionDetailsResponse {
   session: {
     id: number;
+    subjectId?: number;
     date: string;
+    isActive?: boolean;
     subjectName: string;
     subjectCode: string;
     subjectType: 'theory' | 'practical';

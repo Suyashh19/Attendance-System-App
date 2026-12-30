@@ -29,6 +29,7 @@ export const API_ROUTES = {
   SESSIONS: {
     START: '/sessions/start',
     END: (id: string | number) => `/sessions/${id}/end`,
+    DELETE: (id: string | number) => `/sessions/${id}`,
     HISTORY: (subjectId: number) => `/sessions/${subjectId}/history`,
     ACTIVE: (subjectId: number) => `/sessions/${subjectId}/active`,
     RECENT: '/sessions/recent',

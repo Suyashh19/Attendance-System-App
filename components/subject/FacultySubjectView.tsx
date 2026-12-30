@@ -21,6 +21,7 @@ import {
   approveAllEnrollments,
   getSubjectSummary,
   deleteSubject,
+  deleteSession,
 } from '../../services/attendance';
 import { approveAllLeaves, getSubjectLeaves, reviewLeave } from '../../services/leaves';
 import { getErrorMessage } from '../../services/api';
@@ -114,6 +115,7 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
   const [showMenu, setShowMenu] = useState(false);
   const [showAddStudent, setShowAddStudent] = useState(false);
   const [lowestFirst, setLowestFirst] = useState(false);
+  const [deletingLectureId, setDeletingLectureId] = useState<number | null>(null);
 
   const enrollments = useQuery({
     queryKey: ['enrollments', subjectId],
@@ -307,6 +309,44 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
               showAlert('Error', getErrorMessage(err, 'Failed to delete subject'));
             }
           },
+        },
+      ]
+    );
+  };
+
+  const { mutate: removeLecture } = useMutation({
+    mutationFn: (sessionId: number) => deleteSession(sessionId),
+    onMutate: (sessionId) => {
+      setDeletingLectureId(sessionId);
+    },
+    onSuccess: (_data, sessionId) => {
+      queryClient.invalidateQueries({ queryKey: ['subject-sessions', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['subject-analytics', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['subject-summary', subjectId] });
+      queryClient.invalidateQueries({ queryKey: ['recent-sessions'] });
+      queryClient.removeQueries({ queryKey: ['session-details', Number(sessionId)] });
+    },
+    onError: (err) => {
+      showAlert('Could not delete lecture', getErrorMessage(err, 'Please try again.'));
+    },
+    onSettled: () => {
+      setDeletingLectureId(null);
+    },
+  });
+
+  const confirmDeleteLecture = (session: SubjectSession) => {
+    if (deletingLectureId !== null) return;
+    const start = new Date(session.startTime);
+    const when = `${start.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} at ${start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
+    showAlert(
+      'Delete Lecture',
+      `Delete the lecture from ${when}?\n\nThis permanently removes all attendance records for this lecture and updates student attendance percentages.${session.isActive ? '\n\nThis session is currently live and will be closed immediately.' : ''}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => removeLecture(session.id),
         },
       ]
     );
@@ -564,6 +604,7 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
 
   const renderLecture = (session: SubjectSession) => {
     const start = new Date(session.startTime);
+    const isDeletingThis = deletingLectureId === session.id;
     return (
       <TouchableOpacity
         activeOpacity={0.85}
@@ -590,6 +631,21 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
               <Text className="text-success text-[11px] font-bold tracking-wide">LIVE</Text>
             </View>
           )}
+          <TouchableOpacity
+            onPress={() => confirmDeleteLecture(session)}
+            disabled={deletingLectureId !== null}
+            hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Delete lecture from ${start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`}
+            className="w-9 h-9 rounded-full bg-light items-center justify-center mr-2"
+            style={{ opacity: deletingLectureId !== null && !isDeletingThis ? 0.5 : 1 }}
+          >
+            {isDeletingThis ? (
+              <ActivityIndicator size="small" color={colors.muted} />
+            ) : (
+              <Ionicons name="trash-outline" size={16} color={colors.muted} />
+            )}
+          </TouchableOpacity>
           <Ionicons name="chevron-forward" size={18} color={colors.subtle} />
         </Card>
       </TouchableOpacity>

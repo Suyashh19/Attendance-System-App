@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, FlatList, TouchableOpacity, TextInput, RefreshControl } from 'react-native';
+import { View, FlatList, TouchableOpacity, TextInput, RefreshControl, ActivityIndicator } from 'react-native';
 import { showAlert } from '../store/dialogStore';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getSessionDetails, editAttendanceRecord } from '../services/attendance';
+import { getSessionDetails, editAttendanceRecord, deleteSession } from '../services/attendance';
+import { getErrorMessage } from '../services/api';
 import type { SessionDetailsResponse } from '../types';
 import { colors, MIN_ATTENDANCE_PERCENT } from '../constants/theme';
 import { StatusPill } from '../components/StatusPill';
@@ -108,6 +109,47 @@ export default function LectureDetailScreen() {
     editMutation.mutate({ studentId, status: newStatus });
   };
 
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteSession(sessionId),
+    onSuccess: (res) => {
+      const targetSubjectId = res?.subjectId ?? data?.session?.subjectId;
+      if (targetSubjectId) {
+        queryClient.invalidateQueries({ queryKey: ['subject-sessions', Number(targetSubjectId)] });
+        queryClient.invalidateQueries({ queryKey: ['subject-analytics', Number(targetSubjectId)] });
+        queryClient.invalidateQueries({ queryKey: ['subject-summary', Number(targetSubjectId)] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['subject-sessions'] });
+        queryClient.invalidateQueries({ queryKey: ['subject-analytics'] });
+      }
+      queryClient.invalidateQueries({ queryKey: ['recent-sessions'] });
+      queryClient.removeQueries({ queryKey: detailsKey });
+      router.back();
+    },
+    onError: (err) => {
+      showAlert('Could not delete lecture', getErrorMessage(err, 'Please try again.'));
+    },
+  });
+
+  const confirmDelete = () => {
+    if (!data || deleteMutation.isPending) return;
+    const when = new Date(data.session.date).toLocaleString('en-GB', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+    showAlert(
+      'Delete Lecture',
+      `Delete the lecture for "${data.session.subjectName}" on ${when}?\n\nThis permanently removes all attendance records for this lecture and updates student percentages.${data.session.isActive ? '\n\nThis session is currently live and will be closed immediately.' : ''}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => deleteMutation.mutate() },
+      ]
+    );
+  };
+
   if (isLoading) {
     return (
       <View className="flex-1 bg-light">
@@ -150,6 +192,22 @@ export default function LectureDetailScreen() {
       <ScreenHeader
         title={session.subjectName}
         subtitle={new Date(session.date).toLocaleString('en-GB', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+        right={
+          <TouchableOpacity
+            onPress={confirmDelete}
+            disabled={deleteMutation.isPending}
+            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            accessibilityRole="button"
+            accessibilityLabel="Delete lecture"
+            className="w-10 h-10 bg-white/10 border border-white/15 rounded-full items-center justify-center ml-2"
+          >
+            {deleteMutation.isPending ? (
+              <ActivityIndicator size="small" color={colors.white} />
+            ) : (
+              <Ionicons name="trash-outline" size={18} color={colors.white} />
+            )}
+          </TouchableOpacity>
+        }
       />
 
       <FlatList

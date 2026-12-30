@@ -236,6 +236,15 @@ export default function HomeScreen() {
   setActiveSessionId(null);
   setActiveSessionData(null);
   }
+  if (data.deleted) {
+  if (facultyActiveSession?.id === Number(data.sessionId)) {
+  setFacultyActiveSession(null);
+  setActiveSessionId(null);
+  setLiveCount(null);
+  }
+  queryClient.invalidateQueries({ queryKey: ['recent-sessions'] });
+  return;
+  }
   // The server closed the faculty's session by itself: fetch the roster and show the summary
   if (facultyActiveSession?.id === Number(data.sessionId)) {
   handleEndSessionRef.current();

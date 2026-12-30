@@ -111,6 +111,16 @@ export async function endSession(sessionId: string | number) {
   return data;
 }
 
+export async function deleteSession(sessionId: string | number): Promise<{
+  message: string;
+  sessionId: number;
+  subjectId: number;
+  deletedRecords: number;
+}> {
+  const { data } = await api.delete(API_ROUTES.SESSIONS.DELETE(sessionId));
+  return data;
+}
+
 // Faculty: the session they still have open, if any (used to reopen it after an app restart)
 export async function getMyActiveSession() {
   const { data } = await api.get(API_ROUTES.SESSIONS.MY_ACTIVE);

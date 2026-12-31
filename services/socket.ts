@@ -1,4 +1,6 @@
+import { AppState, type NativeEventSubscription } from 'react-native';
 import { io, Socket } from 'socket.io-client';
+import { create } from 'zustand';
 import { SERVER_URL } from './api';
 import type {
   SessionStartedPayload,
@@ -10,23 +12,33 @@ import type {
 const SOCKET_URL = SERVER_URL;
 
 let socket: Socket | null = null;
+let appStateSub: NativeEventSubscription | null = null;
 // subjectId -> how many screens currently need that room
 const joinedRooms = new Map<string, number>();
 
+export const useSocketStatus = create<{ isConnected: boolean }>(() => ({ isConnected: false }));
+
 export function initSocket(token: string): Socket {
   if (socket?.connected) return socket;
+  if (socket) {
+    socket.auth = { token };
+    socket.connect?.();
+    return socket;
+  }
 
   socket = io(SOCKET_URL, {
     auth: { token },
     transports: ['websocket', 'polling'], // Added polling as fallback
     reconnection: true,
-    reconnectionAttempts: 20, // Increased from 5 to 20
+    reconnectionAttempts: Infinity,
     reconnectionDelay: 2000,
+    reconnectionDelayMax: 20000,
     timeout: 60000,
   });
 
   socket.on('connect', () => {
     console.log('[Socket] Connected:', socket?.id);
+    useSocketStatus.setState({ isConnected: true });
     // Automatically re-join all rooms upon reconnection
     joinedRooms.forEach((_count, subjectId) => {
       socket?.emit('join_subject', { subjectId });
@@ -35,11 +47,24 @@ export function initSocket(token: string): Socket {
 
   socket.on('disconnect', (reason) => {
     console.log('[Socket] Disconnected:', reason);
+    useSocketStatus.setState({ isConnected: false });
   });
 
   socket.on('connect_error', (err) => {
     console.error('[Socket] Connection error:', err.message);
+    useSocketStatus.setState({ isConnected: false });
   });
+
+  // Pause reconnect churn while minimized; resume immediately when the student returns
+  appStateSub?.remove();
+  appStateSub = AppState.addEventListener?.('change', (state) => {
+    if (!socket) return;
+    if (state === 'background') {
+      socket.disconnect();
+    } else if (state === 'active' && !socket.connected) {
+      socket.connect?.();
+    }
+  }) ?? null;
 
   return socket;
 }
@@ -49,6 +74,9 @@ export function getSocket(): Socket | null {
 }
 
 export function disconnectSocket(): void {
+  appStateSub?.remove();
+  appStateSub = null;
+  useSocketStatus.setState({ isConnected: false });
   if (socket) {
     socket.disconnect();
     socket = null;
@@ -81,6 +109,11 @@ export function leaveSubjectRoom(subjectId: string): void {
 }
 
 // ─── Event Listeners ─────────────────────────────────────────────────────────
+export function onSocketConnect(callback: () => void): () => void {
+  socket?.on('connect', callback);
+  return () => socket?.off('connect', callback);
+}
+
 export function onSessionStarted(callback: (data: SessionStartedPayload) => void): () => void {
   socket?.on('session_started', callback);
   return () => socket?.off('session_started', callback);

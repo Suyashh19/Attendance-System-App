@@ -1,5 +1,5 @@
-import React, { useRef } from 'react';
-import { View, TextInput, Pressable, ActivityIndicator } from 'react-native';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { View, TextInput, Pressable, ActivityIndicator, Keyboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from './Text';
 import { colors, shadow } from '../constants/theme';
@@ -12,7 +12,11 @@ interface AttendanceCodeInputProps {
   disabled?: boolean;
   loading?: boolean;
   error?: string;
+  focusKey?: number;
 }
+
+const INITIAL_FOCUS_DELAY_MS = 180;
+const REFOCUS_TICK_MS = 40;
 
 export function AttendanceCodeInput({
   value,
@@ -22,8 +26,52 @@ export function AttendanceCodeInput({
   disabled = false,
   loading = false,
   error,
+  focusKey,
 }: AttendanceCodeInputProps) {
   const inputRef = useRef<TextInput>(null);
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearFocusTimer = useCallback(() => {
+    if (focusTimerRef.current) {
+      clearTimeout(focusTimerRef.current);
+      focusTimerRef.current = null;
+    }
+  }, []);
+
+  // Force Android IME to open even if React Native thinks the input already holds focus
+  const openKeyboard = useCallback(() => {
+    if (disabled) return;
+    clearFocusTimer();
+    const input = inputRef.current;
+    if (!input) return;
+
+    if (input.isFocused?.() && !Keyboard.isVisible?.()) {
+      input.blur();
+      focusTimerRef.current = setTimeout(() => {
+        inputRef.current?.focus();
+      }, REFOCUS_TICK_MS);
+      return;
+    }
+
+    input.focus();
+  }, [disabled, clearFocusTimer]);
+
+  // Delay initial focus slightly so Android screen transitions settle before showSoftInput runs
+  useEffect(() => {
+    if (disabled) return;
+    clearFocusTimer();
+    focusTimerRef.current = setTimeout(() => {
+      openKeyboard();
+    }, INITIAL_FOCUS_DELAY_MS);
+    return clearFocusTimer;
+  }, [disabled, focusKey, openKeyboard, clearFocusTimer]);
+
+  // Re-open keypad automatically if a wrong-code error returns while the keyboard was hidden
+  useEffect(() => {
+    if (error && !disabled && !loading && !Keyboard.isVisible?.()) {
+      openKeyboard();
+    }
+  }, [error, disabled, loading, openKeyboard]);
 
   const handleChange = (text: string) => {
     // Keep the field focused while a submission is in flight, but ignore typing
@@ -35,9 +83,9 @@ export function AttendanceCodeInput({
 
   return (
     <View className="w-full mt-5">
-      {/* One box per digit; the real input sits invisibly on top and owns the keyboard */}
+      {/* One box per digit; Pressable captures every tap and delegates to a 1x1 hidden input */}
       <Pressable
-        onPress={() => inputRef.current?.focus()}
+        onPress={openKeyboard}
         className={`flex-row justify-center ${disabled ? 'opacity-50' : 'opacity-100'}`}
       >
         {Array.from({ length }, (_, i) => {
@@ -65,18 +113,23 @@ export function AttendanceCodeInput({
           );
         })}
 
-        <TextInput
-          ref={inputRef}
-          value={value}
-          onChangeText={handleChange}
-          editable={!disabled}
-          autoFocus
-          keyboardType="number-pad"
-          maxLength={length}
-          caretHidden
-          accessibilityLabel={`${length}-digit attendance code`}
-          style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0 }}
-        />
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 0, top: 0, width: 1, height: 1, opacity: 0.01 }}
+        >
+          <TextInput
+            ref={inputRef}
+            value={value}
+            onChangeText={handleChange}
+            editable={!disabled}
+            showSoftInputOnFocus
+            keyboardType="number-pad"
+            maxLength={length}
+            caretHidden
+            accessibilityLabel={`${length}-digit attendance code`}
+            style={{ width: 1, height: 1 }}
+          />
+        </View>
       </Pressable>
 
       <View className="h-6 mt-4 flex-row items-center justify-center">

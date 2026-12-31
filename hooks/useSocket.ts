@@ -3,6 +3,7 @@ import {
   getSocket,
   joinSubjectRoom,
   leaveSubjectRoom,
+  onSocketConnect,
   onSessionStarted,
   onSessionEnded,
   onAttendanceResult,
@@ -14,6 +15,7 @@ import { useAuthStore } from '../store/authStore';
 
 interface UseSocketOptions {
   subjectIds?: string[];
+  onConnect?: () => void;
   onSessionStarted?: (data: SessionStartedPayload) => void;
   onSessionEnded?: (data: SessionEndedPayload) => void;
   onAttendanceResult?: (data: AttendanceResultPayload) => void;
@@ -37,6 +39,7 @@ export function useSocket(options: UseSocketOptions = {}): void {
     if (!socket) return;
 
     const cleanups = [
+      onSocketConnect(() => optionsRef.current.onConnect?.()),
       onSessionStarted((data) => optionsRef.current.onSessionStarted?.(data)),
       onSessionEnded((data) => optionsRef.current.onSessionEnded?.(data)),
       onAttendanceResult((data) => optionsRef.current.onAttendanceResult?.(data)),

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { View, ScrollView, BackHandler, Dimensions, AppState, AppStateStatus, Platform, Keyboard } from 'react-native';
 import { showAlert } from '../../store/dialogStore';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -32,6 +33,7 @@ const DEFAULT_CODE_LENGTH = 4;
 
 export default function AttendanceScreen() {
  const router = useRouter();
+ const isFocused = useIsFocused();
  const params = useLocalSearchParams();
  const { user } = useAuthStore();
  const insets = useSafeAreaInsets();
@@ -50,6 +52,7 @@ export default function AttendanceScreen() {
  // Typed code & submission state
  const [code, setCode] = useState('');
  const [codeError, setCodeError] = useState<string | undefined>();
+ const [codeFocusKey, setCodeFocusKey] = useState(0);
  const [isSubmitting, setIsSubmitting] = useState(false);
  const [resultStatus, setResultStatus] = useState<AttendanceStatus | 'LOADING' | null>(null);
  const [resultMessage, setResultMessage] = useState<string | undefined>();
@@ -153,7 +156,7 @@ export default function AttendanceScreen() {
  // --- 1. Reset ALL States for New Session ---
  setSessionData(null); setSessionState('IDLE');
  setCode('');
- setCodeError(undefined); setIsSubmitting(false); setResultStatus(null); setForceRelease(false);
+ setCodeError(undefined); setCodeFocusKey(0); setIsSubmitting(false); setResultStatus(null); setForceRelease(false);
  setResultMessage(undefined);
  setSessionState('IDLE');
  setViolation(null); violationRef.current = null; violationSentRef.current = 'idle';
@@ -372,6 +375,7 @@ export default function AttendanceScreen() {
  if (result.status === 'WRONG_CODE') {
  setCode('');
  setCodeError(result.reason || 'Incorrect code. Try again.');
+ setCodeFocusKey((k) => k + 1);
  setIsSubmitting(false);
  return;
  }
@@ -395,6 +399,7 @@ export default function AttendanceScreen() {
  if (!err.response) {
  setCode('');
  setCodeError('Network problem. Type the code again.');
+ setCodeFocusKey((k) => k + 1);
  return;
  }
 
@@ -404,12 +409,21 @@ export default function AttendanceScreen() {
  };
 
 
- // Android back button does nothing while the window is open
+ // Android back button does nothing while the window is open on this screen
  useEffect(() => {
-   if (!windowHeld) return;
+   if (!windowHeld || !isFocused) return;
    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
    return () => sub.remove();
- }, [windowHeld]);
+ }, [windowHeld, isFocused]);
+
+ // Re-focus keypad when returning to an open session from Home; dismiss when leaving
+ useEffect(() => {
+   if (isFocused && sessionData && sessionState === 'ACTIVE' && !violation) {
+     setCodeFocusKey((k) => k + 1);
+   } else if (!isFocused) {
+     Keyboard.dismiss();
+   }
+ }, [isFocused, sessionData, sessionState, violation]);
 
  // Seconds the student still has to wait, shown on the result popup
  useEffect(() => {
@@ -484,6 +498,7 @@ export default function AttendanceScreen() {
  disabled={sessionState !== 'ACTIVE' || !!violation}
  loading={isSubmitting}
  error={codeError}
+ focusKey={codeFocusKey}
  />
  <View className="flex-row items-start bg-warning-bg rounded-2xl px-3 py-2.5 mt-3 mb-1">
  <Ionicons name="shield-checkmark-outline" size={16} color={colors.warning} style={{ marginRight: 8, marginTop: 1 }} />

@@ -26,6 +26,7 @@ import { AttendanceSummaryModal } from '../../components/AttendanceSummaryModal'
 import { FeedbackSheet } from '../../components/FeedbackSheet';
 import { useReviewPromptStore } from '../../services/storeReview';
 import { useSocket } from '../../hooks/useSocket';
+import { useSocketStatus } from '../../services/socket';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useOnboardingStore } from '../../store/onboardingStore';
@@ -99,6 +100,8 @@ export default function HomeScreen() {
  const [isEndingSession, setIsEndingSession] = useState(false);
  const endingSessionRef = useRef(false);
  const handleEndSessionRef = useRef<() => void>(() => {});
+ const syncingSessionsRef = useRef(false);
+ const isSocketConnected = useSocketStatus((s) => s.isConnected);
 
  // Subject that currently has a live session (drives the LIVE badge on its card)
  const liveSubjectId = facultyActiveSession
@@ -153,7 +156,12 @@ export default function HomeScreen() {
  const handleRefresh = async () => {
  setRefreshing(true);
  try {
- await Promise.all([refetch(), isStudent ? refetchHistory() : null, isFaculty ? refetchLeaves() : null]);
+ await Promise.all([
+ refetch(),
+ isStudent ? refetchHistory() : null,
+ isStudent ? syncActiveSessions() : null,
+ isFaculty ? refetchLeaves() : null,
+ ]);
  } finally {
  setRefreshing(false);
  }
@@ -214,21 +222,71 @@ export default function HomeScreen() {
  // ─── Socket.IO Real-time Events ─────────────────────────────────────────────
  const subjectIds = React.useMemo(() => subjects.map((s) => String(s.id)), [subjects]);
 
+ const openActiveSession = React.useCallback((payload: SessionStartedPayload) => {
+ handledSessionsRef.current.add(String(payload.sessionId));
+ router.push({
+ pathname: '/(tabs)/attendance',
+ params: { sessionData: JSON.stringify(payload) },
+ });
+ }, [router]);
+
+ const syncActiveSessions = React.useCallback(async () => {
+ if (user?.role !== 'student' || subjects.length === 0 || activeSessionId || syncingSessionsRef.current) return;
+ const approvedSubjects = subjects.filter((s) => !s.enrollmentStatus || s.enrollmentStatus === 'APPROVED');
+ if (approvedSubjects.length === 0) return;
+
+ syncingSessionsRef.current = true;
+ try {
+ // Check active sessions for all approved subjects in parallel
+ const results = await Promise.all(
+ approvedSubjects.map((s) => getActiveSession(s.id).catch(() => null))
+ );
+
+ for (let i = 0; i < results.length; i++) {
+ const result = results[i];
+ if (!result?.active || !result.session) continue;
+
+ const data = result.session;
+ const sId = String(data.sessionId || data.id);
+
+ // A session stays "active" until the faculty ends it; only recover it while its window is open
+ const offset = data.serverTime ? new Date(data.serverTime).getTime() - Date.now() : 0;
+ const expiryTime = new Date(data.windowExpiry).getTime();
+ if (isNaN(expiryTime) || Date.now() + offset >= expiryTime) continue;
+
+ const payload = { ...data, sessionId: sId, subjectName: approvedSubjects[i].name };
+ setTimeOffset(offset);
+ setActiveSessionId(sId);
+ setActiveSessionData(payload);
+
+ if (!handledSessionsRef.current.has(sId)) {
+ openActiveSession(payload);
+ }
+ break;
+ }
+ } catch (err) {
+ console.warn('[Home] Session recovery failed:', err);
+ } finally {
+ syncingSessionsRef.current = false;
+ }
+ }, [user?.role, subjects, activeSessionId, openActiveSession]);
+
   useSocket({
   subjectIds,
+  onConnect: () => {
+  if (user?.role === 'student') {
+  void syncActiveSessions();
+  }
+  },
   onSessionStarted: (data: SessionStartedPayload) => {
   if (data.serverTime) {
   const offset = new Date(data.serverTime).getTime() - Date.now();
   setTimeOffset(offset);
   }
-  handledSessionsRef.current.add(String(data.sessionId));
   setActiveSessionId(data.sessionId);
   setActiveSessionData(data);
   if (user?.role === 'student') {
-  router.push({
-  pathname: '/(tabs)/attendance',
-  params: { sessionData: JSON.stringify(data) },
-  });
+  openActiveSession(data);
   }
   },
   onSessionEnded: (data) => {
@@ -281,54 +339,29 @@ export default function HomeScreen() {
  return () => subscription.remove();
  }, []);
 
- // ─── SESSION RECOVERY: Check for active sessions on mount/load ──────────────
+ // ─── SESSION RECOVERY: Check on mount/focus/foreground, and poll only while socket is offline ──
  useEffect(() => {
- if (user?.role !== 'student' || subjects.length === 0 || activeSessionId) return;
+ if (!isStudent || !isFocused || subjects.length === 0 || activeSessionId) return;
+ void syncActiveSessions();
+ }, [isStudent, isFocused, subjects.length, activeSessionId, foregroundTick, syncActiveSessions]);
 
- let cancelled = false;
+ useEffect(() => {
+ if (!isStudent || !isFocused || subjects.length === 0 || activeSessionId || isSocketConnected) return;
 
- const syncActiveSessions = async () => {
- try {
- // Check active sessions for all enrolled subjects in parallel
- const results = await Promise.all(
- subjects.map(s => getActiveSession(s.id).catch(() => null))
- );
- if (cancelled) return;
+ let intervalId: ReturnType<typeof setInterval> | null = null;
+ // Wait briefly before polling so normal brief reconnects resolve without extra HTTP calls
+ const graceTimer = setTimeout(() => {
+ void syncActiveSessions();
+ intervalId = setInterval(() => {
+ void syncActiveSessions();
+ }, 6000);
+ }, 3000);
 
- for (let i = 0; i < results.length; i++) {
- const result = results[i];
- if (!result?.active || !result.session) continue;
-
- const data = result.session;
- const sId = String(data.sessionId || data.id);
- if (handledSessionsRef.current.has(sId)) continue;
-
- // A session stays "active" until the faculty ends it; only recover it while its window is open
- const offset = data.serverTime ? new Date(data.serverTime).getTime() - Date.now() : 0;
- const expiryTime = new Date(data.windowExpiry).getTime();
- if (isNaN(expiryTime) || Date.now() + offset >= expiryTime) continue;
-
- handledSessionsRef.current.add(sId);
- const payload = { ...data, sessionId: sId, subjectName: subjects[i].name };
-
- setTimeOffset(offset);
- setActiveSessionId(sId);
- setActiveSessionData(payload);
-
- router.push({
- pathname: '/(tabs)/attendance',
- params: { sessionData: JSON.stringify(payload) },
- });
- break;
- }
- } catch (err) {
- console.warn('[Home] Session recovery failed:', err);
- }
+ return () => {
+ clearTimeout(graceTimer);
+ if (intervalId) clearInterval(intervalId);
  };
-
- syncActiveSessions();
- return () => { cancelled = true; };
- }, [subjects.length, user?.role, activeSessionId, foregroundTick]);
+ }, [isStudent, isFocused, subjects.length, activeSessionId, isSocketConnected, syncActiveSessions]);
 
  // ─── Handlers ───────────────────────────────────────────────────────────────
  // One confirmation, then the session starts right away (it always starts "now")
@@ -354,6 +387,10 @@ export default function HomeScreen() {
  };
 
  const handleSubjectCardPress = (subject: Subject) => {
+ if (isStudent && activeSessionData && Number(activeSessionData.subjectId) === subject.id) {
+ openActiveSession(activeSessionData);
+ return;
+ }
  if (isTourActive && currentTourStep?.id === 'tap_open_roster') {
  advanceActionStep('tap_open_roster');
  }
@@ -651,6 +688,23 @@ export default function HomeScreen() {
 
  {/* What is happening right now */}
  <TourTarget targetKey="tour_academic_settings" borderRadius={18} style={{ marginTop: 12 }}>
+ {isStudent && liveSubject && activeSessionData ? (
+ <TouchableOpacity
+ onPress={() => openActiveSession(activeSessionData)}
+ activeOpacity={0.85}
+ accessibilityRole="button"
+ accessibilityLabel={`Enter code for ${liveSubject.name}`}
+ className="rounded-2xl px-4 py-3 flex-row items-center bg-white"
+ >
+ <View className="w-8 h-8 rounded-full bg-success-bg items-center justify-center mr-3">
+ <View className="w-2.5 h-2.5 rounded-full bg-success" />
+ </View>
+ <Text className="text-[13px] leading-[18px] flex-1 text-light-text font-bold">
+ {`Attendance is open for ${liveSubject.name} · Tap to enter code`}
+ </Text>
+ <Ionicons name="chevron-forward" size={18} color={colors.success} style={{ marginLeft: 8 }} />
+ </TouchableOpacity>
+ ) : (
  <View className={`rounded-2xl px-4 py-3 flex-row items-center ${liveSubject ? 'bg-white' : 'bg-white/10 border border-white/10'}`}>
  {liveSubject ? (
  <View className="w-8 h-8 rounded-full bg-success-bg items-center justify-center mr-3">
@@ -667,6 +721,7 @@ export default function HomeScreen() {
  : 'No session right now. You will be notified when your faculty starts one.'}
  </Text>
  </View>
+ )}
  </TourTarget>
  </Hero>
 

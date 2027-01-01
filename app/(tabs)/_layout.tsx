@@ -68,7 +68,7 @@ function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
           const { options } = descriptors[route.key];
           const focused = state.index === index;
-          const tint = focused ? '#5938B7' : '#858194';
+          const tint = focused ? '#17132B' : '#858194';
           const label = options.title ?? route.name;
 
           const isReportsTab = isFaculty && route.name === 'history';

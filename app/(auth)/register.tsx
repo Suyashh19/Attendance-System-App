@@ -162,7 +162,7 @@ export default function RegisterScreen() {
           <View className="flex-row justify-center">
             <Text className="text-light-muted">Already have an account? </Text>
             <Link href="/(auth)/login" asChild>
-              <Text className="text-primary font-bold">Sign In</Text>
+              <Text className="text-light-text font-bold">Sign In</Text>
             </Link>
           </View>
         </View>
@@ -170,7 +170,7 @@ export default function RegisterScreen() {
     >
       {/* Progress through the three steps */}
       <View className="flex-row items-center justify-between mb-2">
-        <Text className="text-primary text-xs font-bold tracking-widest">
+        <Text className="text-light-text text-xs font-bold tracking-widest">
           STEP {STEPS.indexOf(step) + 1} OF {STEPS.length}
         </Text>
         <Text className="text-light-muted text-xs font-semibold">{STEP_LABELS[step]}</Text>
@@ -246,7 +246,7 @@ export default function RegisterScreen() {
        onPress={onSendOtp}
        disabled={cooldown > 0 || loading}
      >
-       <Text className={`font-semibold ${cooldown > 0 ? "text-light-muted" : "text-primary"}`}>
+       <Text className={`font-semibold ${cooldown > 0 ? "text-light-muted" : "text-light-text"}`}>
          {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
        </Text>
      </TouchableOpacity>
@@ -285,7 +285,7 @@ export default function RegisterScreen() {
    <View className={`w-11 h-11 rounded-full items-center justify-center mb-2 ${selected ? 'bg-primary' : 'bg-light-primaryBg'}`}>
    <Ionicons name={icon} size={18} color={selected ? colors.white : colors.primary} />
    </View>
-   <Text className={`font-bold ${selected ? 'text-primary' : 'text-light-text'}`}>{label}</Text>
+   <Text className="font-bold text-light-text">{label}</Text>
    </TouchableOpacity>
    );
    })}

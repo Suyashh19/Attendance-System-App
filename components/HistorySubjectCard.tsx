@@ -89,7 +89,7 @@ export function HistorySubjectCard({ subject }: HistorySubjectCardProps) {
               <Text className="text-light-muted text-[11px] font-bold tracking-wide">{subject.code}</Text>
             </View>
             <View className={`px-2 py-0.5 rounded-md ${isTheory ? 'bg-light-primaryBg' : 'bg-gold-bg'}`}>
-              <Text className={`text-[10px] font-bold uppercase ${isTheory ? 'text-primary' : 'text-gold'}`}>
+              <Text className={`text-[10px] font-bold uppercase ${isTheory ? 'text-light-text' : 'text-gold'}`}>
                 {subject.type}
               </Text>
             </View>

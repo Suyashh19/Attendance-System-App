@@ -85,10 +85,10 @@ describe('server wake banner', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('counts a request as slow only after 3 seconds, until it answers', async () => {
+  it('counts a request as slow only after 8 seconds, until it answers', async () => {
     const config = await onRequest({ url: '/subjects/my', headers: {} });
 
-    jest.advanceTimersByTime(2900);
+    jest.advanceTimersByTime(7900);
     expect(useServerStatus.getState().slowRequests).toBe(0);
 
     jest.advanceTimersByTime(200);
@@ -98,11 +98,21 @@ describe('server wake banner', () => {
     expect(useServerStatus.getState().slowRequests).toBe(0);
   });
 
+  it('ignores silent /health warmup pings', async () => {
+    const config = await onRequest({ url: '/health', headers: {} });
+
+    jest.advanceTimersByTime(10000);
+    expect(useServerStatus.getState().slowRequests).toBe(0);
+
+    onResponse({ config, data: { ok: true } });
+    expect(useServerStatus.getState().slowRequests).toBe(0);
+  });
+
   it('never shows the banner for a fast request, even one that fails', async () => {
     const config = await onRequest({ url: '/subjects/my', headers: {} });
     await expect(onResponseError({ response: { status: 500, data: {} }, config })).rejects.toBeDefined();
 
-    jest.advanceTimersByTime(5000);
+    jest.advanceTimersByTime(10000);
     expect(useServerStatus.getState().slowRequests).toBe(0);
   });
 });

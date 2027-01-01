@@ -112,7 +112,7 @@ export default function WelcomeScreen() {
               fontSize: 13,
               lineHeight: 16,
               fontFamily: fonts.semibold,
-              color: colors.primary,
+              color: colors.navy,
             }}
           >
             Sign In

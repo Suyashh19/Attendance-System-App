@@ -48,6 +48,7 @@ import { useOnboardingStore } from '../../store/onboardingStore';
 import { INTERACTIVE_TOUR_STEPS } from '../../constants/onboardingTour';
 import { BottomSheet } from '../BottomSheet';
 import { AddStudentModal } from './AddStudentModal';
+import { CopyStudentsModal } from './CopyStudentsModal';
 
 type Tab = 'students' | 'requests' | 'leaves' | 'lectures';
 
@@ -114,6 +115,8 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
   const [showDuplicate, setShowDuplicate] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
   const [showAddStudent, setShowAddStudent] = useState(false);
+  const [showCopyStudents, setShowCopyStudents] = useState(false);
+  const [copyTargetSubject, setCopyTargetSubject] = useState<Subject | null>(null);
   const [lowestFirst, setLowestFirst] = useState(false);
   const [deletingLectureId, setDeletingLectureId] = useState<number | null>(null);
 
@@ -447,8 +450,8 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
             <View className="flex-row items-center mt-0.5">
               {student.devicePlatform === 'ios' && (
                 <View className="bg-light-primaryBg px-1.5 py-0.5 rounded mr-1.5 flex-row items-center">
-                  <Ionicons name="logo-apple" size={10} color={colors.primary} style={{ marginRight: 2 }} />
-                  <Text className="text-[10px] font-bold text-primary">iOS</Text>
+                  <Ionicons name="logo-apple" size={10} color={colors.navy} style={{ marginRight: 2 }} />
+                  <Text className="text-[10px] font-bold text-light-text">iOS</Text>
                 </View>
               )}
               <Text className="text-light-muted text-xs font-medium" numberOfLines={1}>
@@ -612,10 +615,10 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
       >
         <Card className="mb-3 p-4 flex-row items-center">
           <View className="w-12 h-14 rounded-2xl bg-light-primaryBg items-center justify-center mr-3">
-            <Text className="text-primary text-[10px] font-bold uppercase tracking-wide">
+            <Text className="text-light-text text-[10px] font-bold uppercase tracking-wide">
               {start.toLocaleDateString('en-GB', { month: 'short' })}
             </Text>
-            <Text className="text-primary text-lg font-extrabold">{start.getDate()}</Text>
+            <Text className="text-light-text text-lg font-extrabold">{start.getDate()}</Text>
           </View>
           <View className="flex-1 mr-2">
             <Text className="text-light-text font-bold text-[15px]">
@@ -691,11 +694,11 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
             <View className="flex-row items-center justify-between mb-1">
               <View className="flex-row items-center flex-1 mr-2">
                 <View className="w-6 h-6 rounded-full bg-primary/10 items-center justify-center mr-2">
-                  <Ionicons name="share-social" size={13} color={colors.primary} />
+                  <Ionicons name="share-social" size={13} color={colors.navy} />
                 </View>
                 <Text className="text-light-text font-black text-xs">Share Course Code</Text>
                 <View className="ml-2 bg-primary/15 px-2 py-0.5 rounded-full">
-                  <Text className="text-primary font-bold text-[10px]">WhatsApp / Link</Text>
+                  <Text className="text-light-text font-bold text-[10px]">WhatsApp / Link</Text>
                 </View>
               </View>
               <TouchableOpacity
@@ -710,7 +713,7 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
               </TouchableOpacity>
             </View>
             <Text className="text-light-muted text-xs font-semibold leading-[17px] ml-8">
-              Tap the highlighted icon above to share code <Text className="text-primary font-bold">{subject.code}</Text> directly to WhatsApp or student groups for instant enrollment.
+              Tap the highlighted icon above to share code <Text className="text-light-text font-bold">{subject.code}</Text> directly to WhatsApp or student groups for instant enrollment.
             </Text>
           </View>
         )}
@@ -766,14 +769,24 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
             )}
 
             {tab === 'students' && (
-              <Button
-                title="Add Student Manually"
-                icon="person-add-outline"
-                variant="outline"
-                size="sm"
-                onPress={() => setShowAddStudent(true)}
-                className="mb-3"
-              />
+              <View className="flex-row mb-3">
+                <Button
+                  title="Add Student"
+                  icon="person-add-outline"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => setShowAddStudent(true)}
+                  className="flex-1 mr-2"
+                />
+                <Button
+                  title="Copy Students"
+                  icon="copy-outline"
+                  variant="outline"
+                  size="sm"
+                  onPress={() => setShowCopyStudents(true)}
+                  className="flex-1"
+                />
+              </View>
             )}
 
             {tab === 'students' && approved.length > 0 && (
@@ -857,6 +870,12 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
 
       <BottomSheet visible={showMenu} onClose={() => setShowMenu(false)} title="Subject options">
         <MenuRow
+          icon="copy-outline"
+          label="Copy students"
+          hint="Import approved students from another subject"
+          onPress={() => { setShowMenu(false); setShowCopyStudents(true); }}
+        />
+        <MenuRow
           icon="create-outline"
           label="Edit subject"
           hint="Change the name, type or semester"
@@ -895,7 +914,7 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
         onSuccess={(_type, created) => {
           setShowDuplicate(false);
           queryClient.invalidateQueries({ queryKey: ['subjects'] });
-          offerToShareSubject(created, 'Copy created');
+          offerToShareSubject(created, 'Copy created', () => setCopyTargetSubject(created));
         }}
       />
 
@@ -907,6 +926,24 @@ export function FacultySubjectView({ subject }: FacultySubjectViewProps) {
           queryClient.invalidateQueries({ queryKey: ['enrollments', subjectId] });
           queryClient.invalidateQueries({ queryKey: ['subjects'] });
           queryClient.invalidateQueries({ queryKey: ['subject-summary', subjectId] });
+        }}
+      />
+
+      <CopyStudentsModal
+        visible={showCopyStudents || !!copyTargetSubject}
+        targetSubjectId={copyTargetSubject?.id ?? subjectId}
+        targetSubjectName={copyTargetSubject?.name ?? subject.name}
+        existingStudentIds={copyTargetSubject ? [] : approved.map((s) => Number(s.id))}
+        onClose={() => {
+          setShowCopyStudents(false);
+          setCopyTargetSubject(null);
+        }}
+        onSuccess={() => {
+          const id = copyTargetSubject?.id ?? subjectId;
+          queryClient.invalidateQueries({ queryKey: ['enrollments', id] });
+          queryClient.invalidateQueries({ queryKey: ['subjects'] });
+          queryClient.invalidateQueries({ queryKey: ['subject-summary', id] });
+          queryClient.invalidateQueries({ queryKey: ['subject-analytics', id] });
         }}
       />
     </View>

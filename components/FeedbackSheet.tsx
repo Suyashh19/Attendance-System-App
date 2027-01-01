@@ -102,7 +102,7 @@ export function FeedbackSheet({
         {submittingReview ? (
           <View className="flex-row items-center">
             <ActivityIndicator size="small" color={colors.primary} style={{ marginRight: 6 }} />
-            <Text className="text-primary text-xs font-semibold">Opening Google Play...</Text>
+            <Text className="text-light-text text-xs font-semibold">Opening Google Play...</Text>
           </View>
         ) : (
           <Text className="text-light-muted text-xs font-medium">

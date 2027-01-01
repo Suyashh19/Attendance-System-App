@@ -384,7 +384,7 @@ export function AboutBentoShowcase({ reduceMotion, onShare }: AboutBentoShowcase
           <View className="flex-1 mr-3">
             <Text style={TYPE.body}>
               Not using this in class yet?{' '}
-              <Text style={[TYPE.body, { fontFamily: fonts.semibold, color: colors.primary }]}>
+              <Text style={[TYPE.body, { fontFamily: fonts.semibold, color: colors.navy }]}>
                 Share with your faculty
               </Text>
             </Text>

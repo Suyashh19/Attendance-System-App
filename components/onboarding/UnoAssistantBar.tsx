@@ -386,12 +386,12 @@ export function UnoAssistantBar() {
         >
           <UnoAvatar size="sm" />
           <View className="ml-2 mr-1">
-            <Text className="text-primary font-extrabold text-xs">Uno Guide</Text>
+            <Text className="text-light-text font-extrabold text-xs">Uno Guide</Text>
             <Text className="text-light-muted text-[10px] font-semibold">
               Task {step.taskNumber}/{step.totalTasks}
             </Text>
           </View>
-          <Ionicons name="chevron-up" size={16} color={colors.primary} />
+          <Ionicons name="chevron-up" size={16} color={colors.navy} />
         </TouchableOpacity>
       </View>
     );
@@ -435,8 +435,8 @@ export function UnoAssistantBar() {
         {isTopTarget && step.pointerDirection === 'up' && (
           <View className="items-center -mt-0.5 mb-2" pointerEvents="none">
             <View className="bg-primary/15 border border-primary/30 px-2.5 py-0.5 rounded-full flex-row items-center">
-              <Ionicons name="arrow-up" size={11} color={colors.primary} style={{ marginRight: 3 }} />
-              <Text className="text-primary text-[10px] font-extrabold uppercase">Look above</Text>
+              <Ionicons name="arrow-up" size={11} color={colors.navy} style={{ marginRight: 3 }} />
+              <Text className="text-light-text text-[10px] font-extrabold uppercase">Look above</Text>
             </View>
           </View>
         )}
@@ -449,9 +449,9 @@ export function UnoAssistantBar() {
             </View>
             <View className="flex-1 mr-1">
               <View className="flex-row items-center">
-                <Text className="text-primary font-black text-xs mr-1.5">Uno Guide</Text>
+                <Text className="text-light-text font-black text-xs mr-1.5">Uno Guide</Text>
                 <View className="bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
-                  <Text className="text-primary text-[10px] font-extrabold">
+                  <Text className="text-light-text text-[10px] font-extrabold">
                     Task {step.taskNumber}/{step.totalTasks}
                   </Text>
                 </View>
@@ -497,8 +497,8 @@ export function UnoAssistantBar() {
         {/* Action Hint Banner */}
         {step.actionHint && (
           <View className="flex-row items-center mb-2.5 px-1">
-            <Ionicons name="arrow-forward-circle" size={14} color={colors.primary} style={{ marginRight: 5 }} />
-            <Text className="text-primary text-[11.5px] font-bold flex-1" numberOfLines={2}>
+            <Ionicons name="arrow-forward-circle" size={14} color={colors.navy} style={{ marginRight: 5 }} />
+            <Text className="text-light-text text-[11.5px] font-bold flex-1" numberOfLines={2}>
               {step.actionHint}
             </Text>
           </View>

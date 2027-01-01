@@ -227,8 +227,8 @@ export function AttendanceSummaryModal({
 
       {/* Helper Banner */}
       <View className="bg-light-primaryBg rounded-2xl px-4 py-3 mb-2 flex-row items-center">
-        <Ionicons name="hand-left-outline" size={16} color={colors.primary} style={{ marginRight: 10 }} />
-        <Text className="text-primary text-[13px] font-medium flex-1 leading-[18px]">
+        <Ionicons name="hand-left-outline" size={16} color={colors.navy} style={{ marginRight: 10 }} />
+        <Text className="text-light-text text-[13px] font-medium flex-1 leading-[18px]">
           {selectedPlatform === 'ios'
             ? 'Tap the status pill next to any iOS student to manually mark them present.'
             : 'Tap the status pill next to any student to adjust their attendance before closing.'}

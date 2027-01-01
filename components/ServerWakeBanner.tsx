@@ -23,8 +23,8 @@ export function ServerWakeBanner() {
       >
         <ActivityIndicator size="small" color={colors.white} />
         <View className="ml-3 flex-1">
-          <Text className="text-white text-sm font-semibold">Waking up the server…</Text>
-          <Text className="text-white/70 text-xs">This can take up to a minute after a quiet spell.</Text>
+          <Text className="text-white text-sm font-semibold">Connecting… Please wait</Text>
+          <Text className="text-white/70 text-xs">This is taking a little longer than usual.</Text>
         </View>
       </View>
     </View>

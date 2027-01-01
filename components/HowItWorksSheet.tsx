@@ -81,7 +81,7 @@ export function HowItWorksSheet({ visible, onClose, onCreateAccount }: HowItWork
               idx < steps.length - 1 ? 'mb-3.5 pb-3.5 border-b border-light-border' : ''
             }`}
           >
-            <Text className="text-[12.5px] font-extrabold mr-3 mt-0.5" style={{ color: colors.primary }}>
+            <Text className="text-[12.5px] font-extrabold mr-3 mt-0.5" style={{ color: colors.navy }}>
               {item.num}
             </Text>
             <View className="flex-1">
@@ -120,8 +120,8 @@ export function HowItWorksSheet({ visible, onClose, onCreateAccount }: HowItWork
           accessibilityRole="button"
           accessibilityLabel="Recommend this app to your faculty"
         >
-          <Ionicons name="share-outline" size={15} color={colors.primary} style={{ marginRight: 6 }} />
-          <Text className="text-primary font-bold text-xs">
+          <Ionicons name="share-outline" size={15} color={colors.navy} style={{ marginRight: 6 }} />
+          <Text className="text-light-text font-bold text-xs">
             {STUDENT_REFERRAL_CTA}
           </Text>
         </TouchableOpacity>

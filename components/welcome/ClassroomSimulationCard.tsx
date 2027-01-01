@@ -602,8 +602,8 @@ export function ClassroomSimulationCard({ active }: ClassroomSimulationCardProps
               18 present · 2 flagged · 0 absent
             </Text>
             <View className="bg-light-primaryBg px-4 py-2 rounded-full flex-row items-center">
-              <Ionicons name="download-outline" size={15} color={colors.primary} style={{ marginRight: 6 }} />
-              <Text className="text-primary text-[12px] font-extrabold">
+              <Ionicons name="download-outline" size={15} color={colors.navy} style={{ marginRight: 6 }} />
+              <Text className="text-light-text text-[12px] font-extrabold">
                 Ready for Excel (.xlsx) export
               </Text>
             </View>
@@ -637,7 +637,7 @@ export function ClassroomSimulationCard({ active }: ClassroomSimulationCardProps
               ? colors.success
               : caption.includes('flagged')
                 ? colors.danger
-                : colors.primary
+                : colors.navy
           }
           style={{ marginRight: 8 }}
         />
@@ -649,7 +649,7 @@ export function ClassroomSimulationCard({ active }: ClassroomSimulationCardProps
                 ? colors.success
                 : caption.includes('flagged')
                   ? colors.danger
-                  : colors.primary,
+                  : colors.navy,
           }}
         >
           {caption}

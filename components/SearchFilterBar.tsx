@@ -82,7 +82,7 @@ export function SearchFilterBar({
             accessibilityRole="button"
             accessibilityLabel="Show all subjects"
           >
-            <Text className="text-primary text-xs font-bold">Show all</Text>
+            <Text className="text-light-text text-xs font-bold">Show all</Text>
           </TouchableOpacity>
         )}
       </View>

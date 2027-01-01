@@ -136,7 +136,7 @@ export function AttendanceCodeInput({
         {loading ? (
           <>
             <ActivityIndicator size="small" color={colors.primary} />
-            <Text className="text-primary text-sm font-semibold ml-2">Checking code...</Text>
+            <Text className="text-light-text text-sm font-semibold ml-2">Checking code...</Text>
           </>
         ) : error ? (
           <>

@@ -14,8 +14,9 @@ import {
  getMyActiveSession,
  getSubjectEnrollments,
 } from '../../services/attendance';
-import { getPendingLeaves } from '../../services/leaves';
+import { getPendingLeaves, getMyLeaves } from '../../services/leaves';
 import { CreateSubjectModal } from '../../components/CreateSubjectModal';
+import { CopyStudentsModal } from '../../components/subject/CopyStudentsModal';
 import { EnrollModal } from '../../components/EnrollModal';
 import { SubjectCard } from '../../components/SubjectCard';
 import { AcademicYearCard } from '../../components/AcademicYearCard';
@@ -42,7 +43,6 @@ import { Hero } from '../../components/Hero';
 import { Chip } from '../../components/Chip';
 import { EmptyState, SectionLabel } from '../../components/EmptyState';
 import { offerToShareSubject } from '../../utils/shareSubject';
-import { inScope, defaultScope, scopeOptions, summarizeHistory } from '../../utils/historyView';
 import { NO_FILTERS, applyClassFilters, buildClassList, type ClassEntry } from '../../utils/classesView';
 import {
   currentAcademicYear,
@@ -50,6 +50,15 @@ import {
   groupByAcademicYear, parseSpan, subjectsInTerm, termsPresent, OTHER_YEAR, type Term, } from '../../utils/academicYear';
 
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.suyashpatil.attendance';
+
+type HeroTip = { text: string; route?: string };
+
+const STUDENT_TIPS: HeroTip[] = [
+  { text: 'Keep Subjects open — the code screen pops up automatically when your faculty starts.' },
+  { text: "Session didn't open? Pull down to refresh or tap the green LIVE banner." },
+  { text: "Stay inside the app and avoid phone calls during the timer or you're INVALID." },
+  { text: "Account is tied to this phone — don't log in from another device." },
+];
 
 // Floating overlay navbar dimensions for calculating dynamic bottom clearance
 const NAVBAR_HEIGHT = 64; // Capsule height (46px item + 16px container padding + 2px border)
@@ -82,6 +91,7 @@ export default function HomeScreen() {
  // Modals
  const [showCreateModal, setShowCreateModal] = useState(false);
  const [showEnrollModal, setShowEnrollModal] = useState(false);
+ const [copyTargetSubject, setCopyTargetSubject] = useState<Subject | null>(null);
 
  // Faculty: undefined = not touched yet, so the list opens inside the running academic year and term
  const [facultyYear, setFacultyYear] = useState<string | null | undefined>(undefined);
@@ -98,6 +108,7 @@ export default function HomeScreen() {
  const [summaryData, setSummaryData] = useState<{ sessionId: number, attendances: any[] } | null>(null);
  const [actionLabel, setActionLabel] = useState('Please wait...');
  const [isEndingSession, setIsEndingSession] = useState(false);
+ const [tipIndex, setTipIndex] = useState(0);
  const endingSessionRef = useRef(false);
  const handleEndSessionRef = useRef<() => void>(() => {});
  const syncingSessionsRef = useRef(false);
@@ -145,6 +156,19 @@ export default function HomeScreen() {
  });
  const pendingLeaveCount = pendingLeaves?.length ?? 0;
 
+ // Student: leave requests submitted by this student
+ const { data: myLeaves = [], refetch: refetchMyLeaves } = useQuery({
+ queryKey: ['my-leaves'],
+ queryFn: getMyLeaves,
+ enabled: isStudent,
+ });
+ const waitingLeaveCount = myLeaves.filter((l) => l.status === 'PENDING').length;
+ const studentLeaveSubtitle = waitingLeaveCount > 0
+ ? `${waitingLeaveCount} ${waitingLeaveCount === 1 ? 'request is' : 'requests are'} waiting for approval`
+ : myLeaves.length > 0
+ ? 'See your requests or apply again'
+ : 'Need time off? Ask your faculty here';
+
  // Faculty: the class list of the subject being taken, so the session screen can show the whole room
  const { data: sessionRoster } = useQuery({
  queryKey: ['enrollments', Number(facultyActiveSession?.subjectId)],
@@ -159,6 +183,7 @@ export default function HomeScreen() {
  await Promise.all([
  refetch(),
  isStudent ? refetchHistory() : null,
+ isStudent ? refetchMyLeaves() : null,
  isStudent ? syncActiveSessions() : null,
  isFaculty ? refetchLeaves() : null,
  ]);
@@ -530,15 +555,43 @@ export default function HomeScreen() {
  if (useOnboardingStore.getState().isActive) {
  useOnboardingStore.getState().goToStepId('navigate_to_settings');
  } else {
- offerToShareSubject(created);
+ offerToShareSubject(
+ created,
+ 'Subject created',
+ subjects.length > 0 ? () => setCopyTargetSubject(created) : undefined
+ );
  }
- }, [queryClient]);
+ }, [queryClient, subjects.length]);
 
  const handleEnrollSuccess = React.useCallback(() => {
  setShowEnrollModal(false);
  queryClient.invalidateQueries({ queryKey: ['subjects'] });
  showAlert('Request Sent', 'Your faculty needs to approve the request before you can mark attendance for this subject.');
  }, [queryClient]);
+
+ const liveSubject = liveSubjectId !== null ? subjects.find((s) => s.id === liveSubjectId) : undefined;
+
+ const facultyTips = React.useMemo<HeroTip[]>(
+ () => [
+ { text: `Session timer is set to ${sessionSeconds}s · Change it (10–60s) anytime in Settings.`, route: '/settings' },
+ { text: 'Tip: Ask students to stay on Subjects before you tap Start.' },
+ { text: 'Open any subject → Lectures to edit attendance or delete a lecture.' },
+ { text: 'Export date-wise or semester Excel attendance sheets from Reports.', route: '/(tabs)/history' },
+ { text: 'Approve join requests or add a student manually inside any subject.' },
+ { text: 'Anti-cheat active: switching apps or phone calls flags students INVALID.' },
+ ],
+ [sessionSeconds]
+ );
+
+ const tips = isFaculty ? facultyTips : STUDENT_TIPS;
+
+ useEffect(() => {
+ if (!!liveSubject || subjects.length === 0 || !isFocused) return;
+ const id = setInterval(() => {
+ setTipIndex((i) => (i + 1) % tips.length);
+ }, 6000);
+ return () => clearInterval(id);
+ }, [liveSubject, subjects.length, isFocused, tips.length]);
 
  // ─── Renderers ──────────────────────────────────────────────────────────────
  if (isLoading) return <TabSkeleton />;
@@ -574,26 +627,14 @@ export default function HomeScreen() {
    }
  };
  const firstName = user?.name?.split(' ')[0] || 'there';
- const liveSubject = liveSubjectId !== null ? subjects.find((s) => s.id === liveSubjectId) : undefined;
 
- 
-
- // Students: three numbers under the name
- // Same semester the Attendance tab opens on, so the two numbers always agree
- const spanBySubjectId = new Map(subjects.map((s) => [Number(s.id), s.span]));
- const scopeChoices = scopeOptions(history ?? [], spanBySubjectId);
- const scopeKey = defaultScope(scopeChoices);
- const scopedHistory = inScope(history ?? [], scopeKey, spanBySubjectId);
- const semesterSummary = summarizeHistory(scopedHistory);
- const scopeChoice = scopeChoices.find((o) => o.key === scopeKey);
- const overview = [
- { label: 'Subjects', value: String(history ? scopedHistory.length : subjects.length) },
- { label: 'Attended', value: `${semesterSummary.present}/${semesterSummary.total}` },
- {
- label: scopeChoice?.term ? `${scopeChoice.term} sem.` : 'Overall',
- value: semesterSummary.percent !== null ? `${semesterSummary.percent}%` : '--',
- },
- ];
+ const activeTip: HeroTip = subjects.length === 0
+ ? {
+ text: isFaculty
+ ? 'Tap New subject above to create your first class.'
+ : 'Tap Enroll above and enter the subject code from your faculty.',
+ }
+ : tips[tipIndex % tips.length];
 
   // Dynamic bottom padding based on navbar height, bottom offset, and Android safe-area inset
   const dynamicBottomPadding = NAVBAR_HEIGHT + Math.max(insets.bottom, NAVBAR_BOTTOM_OFFSET) + FINAL_CARD_CLEARANCE;
@@ -631,8 +672,8 @@ export default function HomeScreen() {
  accessibilityLabel={isFaculty ? 'Create a subject' : 'Enroll in a subject'}
  className="bg-white h-11 pl-3 pr-4 rounded-full flex-row items-center"
  >
- <Ionicons name={isFaculty ? 'add' : 'enter-outline'} size={18} color={colors.primary} style={{ marginRight: 6 }} />
- <Text className="font-bold text-sm" style={{ color: colors.primary }}>{isFaculty ? 'New subject' : 'Enroll'}</Text>
+ <Ionicons name={isFaculty ? 'add' : 'enter-outline'} size={18} color={colors.navy} style={{ marginRight: 6 }} />
+ <Text className="font-bold text-sm" style={{ color: colors.navy }}>{isFaculty ? 'New subject' : 'Enroll'}</Text>
  </TouchableOpacity>
  </TourTarget>
  </View>
@@ -673,16 +714,30 @@ export default function HomeScreen() {
  </TourTarget>
  </View>
  ) : (
- <View className="flex-row mt-5">
- {overview.map(({ label, value }, i) => (
- <View
- key={label}
- className={`flex-1 bg-white/10 border border-white/10 rounded-2xl py-3 items-center ${i > 0 ? 'ml-2' : ''}`}
+ <View className="mt-4">
+ <TouchableOpacity
+ onPress={() => router.push('/leave' as any)}
+ activeOpacity={0.85}
+ accessibilityRole="button"
+ accessibilityLabel={`Leave. ${studentLeaveSubtitle}`}
+ className="rounded-2xl px-4 py-2.5 flex-row items-center bg-white/10 border border-white/10"
  >
- <Text className="text-white text-xl font-extrabold">{value}</Text>
- <Text className="text-white/60 text-[11px] font-semibold mt-0.5">{label}</Text>
+ <View className="w-10 h-10 rounded-full bg-white/10 items-center justify-center mr-3">
+ <Ionicons name="calendar-clear-outline" size={20} color={colors.white} />
  </View>
- ))}
+ <View className="flex-1 mr-2">
+ <Text className="text-white text-[15px] font-bold">Leave</Text>
+ <Text className="text-white/60 text-xs font-medium mt-0.5" numberOfLines={1}>
+ {studentLeaveSubtitle}
+ </Text>
+ </View>
+ {waitingLeaveCount > 0 && (
+ <View className="min-w-[24px] h-6 px-2 rounded-full bg-gold items-center justify-center mr-2">
+ <Text className="text-white text-xs font-extrabold">{waitingLeaveCount}</Text>
+ </View>
+ )}
+ <Ionicons name="chevron-forward" size={18} color="rgba(255, 255, 255, 0.6)" />
+ </TouchableOpacity>
  </View>
  )}
 
@@ -704,21 +759,34 @@ export default function HomeScreen() {
  </Text>
  <Ionicons name="chevron-forward" size={18} color={colors.success} style={{ marginLeft: 8 }} />
  </TouchableOpacity>
- ) : (
- <View className={`rounded-2xl px-4 py-3 flex-row items-center ${liveSubject ? 'bg-white' : 'bg-white/10 border border-white/10'}`}>
- {liveSubject ? (
+ ) : liveSubject ? (
+ <View className="rounded-2xl px-4 py-3 flex-row items-center bg-white">
  <View className="w-8 h-8 rounded-full bg-success-bg items-center justify-center mr-3">
  <View className="w-2.5 h-2.5 rounded-full bg-success" />
  </View>
+ <Text className="text-[13px] leading-[18px] flex-1 text-light-text font-bold">
+ {`Attendance is open for ${liveSubject.name}`}
+ </Text>
+ </View>
+ ) : activeTip.route ? (
+ <TouchableOpacity
+ onPress={() => router.push(activeTip.route as any)}
+ activeOpacity={0.85}
+ accessibilityRole="button"
+ accessibilityLabel={activeTip.text}
+ className="rounded-2xl px-4 py-3 flex-row items-center bg-white/10 border border-white/10"
+ >
+ <Ionicons name="bulb-outline" size={18} color="rgba(255, 255, 255, 0.75)" style={{ marginRight: 10 }} />
+ <Text className="text-[13px] leading-[18px] flex-1 text-white/85 font-medium">
+ {activeTip.text}
+ </Text>
+ <Ionicons name="chevron-forward" size={16} color="rgba(255, 255, 255, 0.55)" style={{ marginLeft: 8 }} />
+ </TouchableOpacity>
  ) : (
- <Ionicons name="radio-outline" size={18} color="rgba(255, 255, 255, 0.6)" style={{ marginRight: 10 }} />
- )}
- <Text className={`text-[13px] leading-[18px] flex-1 ${liveSubject ? 'text-light-text font-bold' : 'text-white/80 font-medium'}`}>
- {liveSubject
- ? `Attendance is open for ${liveSubject.name}`
- : isFaculty
- ? 'No session running. Tap Start on a subject when the class is ready.'
- : 'No session right now. You will be notified when your faculty starts one.'}
+ <View className="rounded-2xl px-4 py-3 flex-row items-center bg-white/10 border border-white/10">
+ <Ionicons name="bulb-outline" size={18} color="rgba(255, 255, 255, 0.75)" style={{ marginRight: 10 }} />
+ <Text className="text-[13px] leading-[18px] flex-1 text-white/85 font-medium">
+ {activeTip.text}
  </Text>
  </View>
  )}
@@ -781,8 +849,8 @@ export default function HomeScreen() {
  accessibilityLabel="Back to all academic years"
  className="flex-row items-center self-start mb-2 -ml-1 pr-3 h-9"
  >
- <Ionicons name="chevron-back" size={18} color={colors.primary} />
- <Text className="text-primary font-bold text-sm">All years</Text>
+ <Ionicons name="chevron-back" size={18} color={colors.navy} />
+ <Text className="text-light-text font-bold text-sm">All years</Text>
  </TouchableOpacity>
  )}
  <Text className="text-light-text text-xl font-extrabold mb-3">
@@ -872,8 +940,8 @@ export default function HomeScreen() {
  accessibilityLabel="Back to all academic years"
  className="flex-row items-center self-start mb-2 -ml-1 pr-3 h-9"
  >
- <Ionicons name="chevron-back" size={18} color={colors.primary} />
- <Text className="text-primary font-bold text-sm">All years</Text>
+ <Ionicons name="chevron-back" size={18} color={colors.navy} />
+ <Text className="text-light-text font-bold text-sm">All years</Text>
  </TouchableOpacity>
  )}
  <Text className="text-light-text text-xl font-extrabold mb-3">
@@ -993,6 +1061,20 @@ export default function HomeScreen() {
  visible={showCreateModal}
  onClose={handleCloseCreateModal}
  onSuccess={handleCreateSuccess}
+ />
+
+ <CopyStudentsModal
+ visible={!!copyTargetSubject}
+ targetSubjectId={copyTargetSubject?.id ?? 0}
+ targetSubjectName={copyTargetSubject?.name ?? ''}
+ existingStudentIds={[]}
+ onClose={() => setCopyTargetSubject(null)}
+ onSuccess={() => {
+ if (copyTargetSubject) {
+ queryClient.invalidateQueries({ queryKey: ['enrollments', copyTargetSubject.id] });
+ queryClient.invalidateQueries({ queryKey: ['subjects'] });
+ }
+ }}
  />
 
  <EnrollModal

@@ -123,10 +123,10 @@ export function UnoDemoModal() {
           <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
             {/* Live 4-Digit Code Card */}
             <View className="bg-primary/10 border border-primary/20 rounded-2xl p-4 items-center mb-4">
-              <Text className="text-primary text-xs font-extrabold tracking-widest uppercase mb-1">
+              <Text className="text-light-text text-xs font-extrabold tracking-widest uppercase mb-1">
                 4-Digit Security Code
               </Text>
-              <Text className="text-primary font-black text-4xl tracking-[12px] my-1">
+              <Text className="text-light-text font-black text-4xl tracking-[12px] my-1">
                 5281
               </Text>
               <Text className="text-light-muted text-[11.5px] font-medium text-center mt-1">
@@ -142,10 +142,10 @@ export function UnoDemoModal() {
                   <Ionicons
                     name="time-outline"
                     size={16}
-                    color={isRunning ? colors.primary : colors.danger}
+                    color={isRunning ? colors.navy : colors.danger}
                     style={{ marginRight: 6 }}
                   />
-                  <Text className={`text-xl font-black ${isRunning ? 'text-primary' : 'text-danger'}`}>
+                  <Text className={`text-xl font-black ${isRunning ? 'text-light-text' : 'text-danger'}`}>
                     {secondsLeft}s
                   </Text>
                 </View>
@@ -187,7 +187,7 @@ export function UnoDemoModal() {
                   Interactive Roster (Tap to edit)
                 </Text>
                 <TouchableOpacity onPress={restartDemo} activeOpacity={0.7}>
-                  <Text className="text-primary text-xs font-bold">Restart Timer</Text>
+                  <Text className="text-light-text text-xs font-bold">Restart Timer</Text>
                 </TouchableOpacity>
               </View>
 
@@ -196,7 +196,7 @@ export function UnoDemoModal() {
                   student.status === 'PRESENT'
                     ? { bg: 'bg-success-bg', text: 'text-success', border: 'border-success/30' }
                     : student.status === 'EXCUSED'
-                    ? { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/30' }
+                    ? { bg: 'bg-primary/10', text: 'text-light-text', border: 'border-primary/30' }
                     : { bg: 'bg-danger-bg', text: 'text-danger', border: 'border-danger/30' };
 
                 return (

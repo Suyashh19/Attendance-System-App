@@ -21,11 +21,11 @@ interface ButtonProps {
 // primary: the one main action on a screen. secondary/outline/ghost: everything else.
 const VARIANTS: Record<ButtonVariant, { container: string; text: string; tint: string }> = {
   primary: { container: 'bg-primary', text: 'text-white', tint: colors.white },
-  secondary: { container: 'bg-light-primaryBg', text: 'text-primary', tint: colors.primary },
+  secondary: { container: 'bg-light-primaryBg', text: 'text-light-text', tint: colors.navy },
   outline: { container: 'bg-light-card border border-light-border', text: 'text-light-text', tint: colors.text },
   danger: { container: 'bg-danger', text: 'text-white', tint: colors.white },
   dangerSoft: { container: 'bg-danger-bg', text: 'text-danger', tint: colors.danger },
-  ghost: { container: 'bg-transparent', text: 'text-primary', tint: colors.primary },
+  ghost: { container: 'bg-transparent', text: 'text-light-text', tint: colors.navy },
 };
 
 const SIZES = {
@@ -71,7 +71,7 @@ export function Button({
           {icon && <Ionicons name={icon} size={s.icon} color={v.tint} style={{ marginRight: 8 }} />}
           <Text
             className={`${v.text} ${s.text} font-bold text-center`}
-            style={variant === 'secondary' || variant === 'ghost' ? { color: colors.primary } : undefined}
+            style={variant === 'secondary' || variant === 'ghost' ? { color: colors.navy } : undefined}
           >
             {title}
           </Text>

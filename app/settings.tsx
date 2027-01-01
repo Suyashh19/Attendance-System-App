@@ -125,7 +125,7 @@ export default function SettingsScreen() {
       className={`px-4 h-14 flex-row items-center ${last ? '' : 'border-b border-light-border'}`}
     >
       <Text className="text-light-text font-semibold text-[15px] flex-1">{label}</Text>
-      <Text className="text-primary font-bold text-[15px] mr-2">{MONTH_NAMES[draft[field] - 1]}</Text>
+      <Text className="text-light-text font-bold text-[15px] mr-2">{MONTH_NAMES[draft[field] - 1]}</Text>
       <Ionicons name="chevron-forward" size={18} color={colors.subtle} />
     </TouchableOpacity>
   );
@@ -268,7 +268,7 @@ export default function SettingsScreen() {
                       <Text className="text-danger text-xs font-medium flex-1">{customSecondsError}</Text>
                     </View>
                   ) : isCustomSeconds ? (
-                    <Text className="text-primary text-xs font-semibold mt-2">
+                    <Text className="text-light-text text-xs font-semibold mt-2">
                       Active custom window: {sessionSeconds}s
                     </Text>
                   ) : null}

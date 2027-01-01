@@ -215,8 +215,8 @@ export default function ProfileScreen() {
  <View className="flex-row items-center justify-between">
  <Text className="text-light-text font-extrabold text-lg">{user.prn}</Text>
  <View className="bg-light-primaryBg px-2.5 h-7 rounded-full flex-row items-center">
- <Ionicons name="lock-closed" size={12} color={colors.primary} />
- <Text className="text-primary text-[10px] font-bold ml-1 uppercase tracking-wide">Locked</Text>
+ <Ionicons name="lock-closed" size={12} color={colors.navy} />
+ <Text className="text-light-text text-[10px] font-bold ml-1 uppercase tracking-wide">Locked</Text>
  </View>
  </View>
  ) : (
@@ -347,8 +347,8 @@ export default function ProfileScreen() {
      Attendance System v{getCurrentAppVersion()}
    </Text>
    <View className="flex-row items-center mt-1">
-     <Ionicons name="refresh-outline" size={13} color={colors.primary} style={{ marginRight: 4 }} />
-     <Text className="text-primary text-xs font-semibold">
+     <Ionicons name="refresh-outline" size={13} color={colors.navy} style={{ marginRight: 4 }} />
+     <Text className="text-light-text text-xs font-semibold">
        {isChecking ? 'Checking for updates...' : 'Check for updates'}
      </Text>
    </View>

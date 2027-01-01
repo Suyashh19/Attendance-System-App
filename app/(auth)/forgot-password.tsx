@@ -103,7 +103,7 @@ export default function ForgotPasswordScreen() {
       footer={
         <View className="flex-row justify-center mt-6">
           <Link href="/(auth)/login" asChild>
-            <Text className="text-primary font-bold">Back to Login</Text>
+            <Text className="text-light-text font-bold">Back to Login</Text>
           </Link>
         </View>
       }
@@ -176,7 +176,7 @@ export default function ForgotPasswordScreen() {
                   className="mt-4"
                 />
                 <TouchableOpacity className="mt-4 items-center p-2" onPress={onResend} disabled={cooldown > 0 || loading}>
-                  <Text className={`font-semibold ${cooldown > 0 ? 'text-light-muted' : 'text-primary'}`}>
+                  <Text className={`font-semibold ${cooldown > 0 ? 'text-light-muted' : 'text-light-text'}`}>
                     {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
                   </Text>
                 </TouchableOpacity>

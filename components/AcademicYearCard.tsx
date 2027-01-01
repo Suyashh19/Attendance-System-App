@@ -48,7 +48,7 @@ export function AcademicYearCard({ label, subjectCount, odd, even, attendance, i
             <Text className="text-light-text font-extrabold text-[18px]">{label}</Text>
             {isCurrent && (
               <View className="ml-2 bg-light-primaryBg px-2 py-0.5 rounded-md">
-                <Text className="text-primary text-[10px] font-bold tracking-wide">CURRENT</Text>
+                <Text className="text-light-text text-[10px] font-bold tracking-wide">CURRENT</Text>
               </View>
             )}
             {live && (

@@ -219,9 +219,9 @@ export const CreateSubjectModal = memo(({ visible, onClose, onSuccess, subject, 
     >
       <View className="flex-row items-center mb-1">
         <UnoAvatar size="sm" />
-        <Text className="text-primary font-extrabold text-xs ml-2">Uno Guide</Text>
+        <Text className="text-light-text font-extrabold text-xs ml-2">Uno Guide</Text>
         <View className="ml-auto bg-primary/15 px-2 py-0.5 rounded-full mr-1.5">
-          <Text className="text-primary font-bold text-[10.5px]">
+          <Text className="text-light-text font-bold text-[10.5px]">
             {currentStep?.taskTitle}
           </Text>
         </View>

@@ -94,7 +94,7 @@ export function LeaveRequestSheet({ visible, onClose, subjects, onSent }: LeaveR
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
             >
-              <Text className="text-primary text-xs font-bold">{allSelected ? 'Clear' : 'Select all'}</Text>
+              <Text className="text-light-text text-xs font-bold">{allSelected ? 'Clear' : 'Select all'}</Text>
             </TouchableOpacity>
           )}
         </View>

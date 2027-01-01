@@ -36,13 +36,13 @@ export function SegmentedControl<T extends string>({ options, value, onChange, c
             style={selected ? shadow.card : undefined}
           >
             {icon && (
-              <Ionicons name={icon} size={16} color={selected ? colors.primary : colors.muted} style={{ marginRight: 6 }} />
+              <Ionicons name={icon} size={16} color={selected ? colors.navy : colors.muted} style={{ marginRight: 6 }} />
             )}
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.8}
-              className={`text-sm flex-shrink ${selected ? 'text-primary font-bold' : 'text-light-muted font-semibold'}`}
+              className={`text-sm flex-shrink ${selected ? 'text-light-text font-bold' : 'text-light-muted font-semibold'}`}
             >
               {label}
             </Text>

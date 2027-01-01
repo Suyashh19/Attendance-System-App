@@ -35,7 +35,6 @@ import { Text } from '../../components/Text';
 import { Card } from '../../components/Card';
 import { AttendanceCalendar } from '../../components/AttendanceCalendar';
 import { AttendanceFilterSheet } from '../../components/AttendanceFilterSheet';
-import { LeaveEntryCard } from '../../components/LeaveEntryCard';
 import { SemesterSwitcher, type SemesterItem } from '../../components/SemesterSwitcher';
 import { ClassFilterSheet } from '../../components/ClassFilterSheet';
 import { SearchFilterBar } from '../../components/SearchFilterBar';
@@ -431,8 +430,6 @@ export default function HistoryScreen() {
  </View>
  )}
 
- <LeaveEntryCard />
-
  <SearchFilterBar
  value={listQuery}
  onChangeText={setListQuery}
@@ -458,10 +455,10 @@ export default function HistoryScreen() {
  >
  <Card className="p-4 mb-3 flex-row items-center">
  <View className="w-12 h-14 rounded-2xl bg-light-primaryBg items-center justify-center mr-3">
- <Text className="text-primary text-[10px] font-bold uppercase tracking-wide">
+ <Text className="text-light-text text-[10px] font-bold uppercase tracking-wide">
  {start.toLocaleString('en-US', { month: 'short' })}
  </Text>
- <Text className="text-primary text-lg font-extrabold">{start.getDate()}</Text>
+ <Text className="text-light-text text-lg font-extrabold">{start.getDate()}</Text>
  </View>
 
  <View className="flex-1 mr-3">
@@ -614,8 +611,8 @@ export default function HistoryScreen() {
  accessibilityLabel={`Download report for ${subject.name}`}
  className="bg-light-primaryBg h-11 px-4 rounded-full flex-row items-center"
  >
- <Ionicons name="download-outline" size={18} color={colors.primary} style={{ marginRight: 6 }} />
- <Text className="text-primary font-bold text-sm">Excel</Text>
+ <Ionicons name="download-outline" size={18} color={colors.navy} style={{ marginRight: 6 }} />
+ <Text className="text-light-text font-bold text-sm">Excel</Text>
  </TouchableOpacity>
  </TourTarget>
  </Card>

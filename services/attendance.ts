@@ -84,6 +84,24 @@ export async function addManualStudent(subjectId: number, payload: AddManualStud
   return data;
 }
 
+export interface CopyStudentsResponse {
+  message: string;
+  copied: number;
+  alreadyEnrolled: number;
+}
+
+export async function copySubjectStudents(
+  subjectId: number,
+  sourceSubjectId: number,
+  studentIds?: number[]
+): Promise<CopyStudentsResponse> {
+  const { data } = await api.post<CopyStudentsResponse>(API_ROUTES.ENROLLMENTS.COPY_STUDENTS(subjectId), {
+    sourceSubjectId,
+    studentIds,
+  });
+  return data;
+}
+
 // ─── Session Management (Faculty) ─────────────────────────────────────────────
 
 interface StartSessionParams {

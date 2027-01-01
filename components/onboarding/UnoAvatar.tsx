@@ -31,7 +31,7 @@ export function UnoAvatar({ size = 'md', showBadge = false, style, className = '
           <View className="flex-row items-center">
             <Text className="text-light-text font-extrabold text-[15px] mr-1.5">Uno</Text>
             <View className="bg-primary/10 px-2 py-0.5 rounded-full">
-              <Text className="text-primary text-[10px] font-extrabold tracking-wider">GUIDE</Text>
+              <Text className="text-light-text text-[10px] font-extrabold tracking-wider">GUIDE</Text>
             </View>
           </View>
           <Text className="text-light-muted text-xs font-semibold">Your Personal Assistant</Text>

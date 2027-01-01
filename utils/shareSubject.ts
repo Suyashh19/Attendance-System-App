@@ -12,14 +12,23 @@ export async function shareSubjectCode(subject: Pick<Subject, 'name' | 'code' | 
   }
 }
 
-/** Confirms a new subject was created and offers to send its code to students straight away. */
-export function offerToShareSubject(subject: Subject, title = 'Subject created'): void {
+/** Confirms a new subject was created and offers to send its code or copy students straight away. */
+export function offerToShareSubject(
+  subject: Subject,
+  title = 'Subject created',
+  onCopyStudents?: () => void
+): void {
+  const buttons = [
+    { text: 'Share code', onPress: () => void shareSubjectCode(subject) },
+    ...(onCopyStudents
+      ? [{ text: 'Copy students', variant: 'outline' as const, onPress: onCopyStudents }]
+      : []),
+  ];
+
   showAlert(
     title,
     `${subject.name} is ready. Share the code ${subject.code} so your students can join.`,
-    [
-      { text: 'Done', style: 'cancel' },
-      { text: 'Share code', onPress: () => void shareSubjectCode(subject) },
-    ]
+    buttons,
+    { showClose: true, stack: true }
   );
 }

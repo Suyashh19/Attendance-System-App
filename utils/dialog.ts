@@ -4,6 +4,7 @@ export interface DialogButton {
   text?: string;
   onPress?: () => void | Promise<void>;
   style?: DialogButtonStyle;
+  variant?: 'primary' | 'secondary' | 'outline' | 'danger';
 }
 
 export type DialogTone = 'info' | 'success' | 'warning' | 'danger';
@@ -37,6 +38,7 @@ export function dialogLayout(buttons: DialogButton[]): { direction: 'row' | 'col
 
 /** The Button look for each dialog button. Only the first plain button is the highlighted main action. */
 export function buttonVariant(button: DialogButton, index: number, all: DialogButton[]): 'primary' | 'secondary' | 'outline' | 'danger' {
+  if (button.variant) return button.variant;
   if (button.style === 'destructive') return 'danger';
   if (button.style === 'cancel') return 'outline';
   const firstDefault = all.findIndex((b) => b.style !== 'cancel' && b.style !== 'destructive');

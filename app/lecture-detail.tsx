@@ -315,8 +315,8 @@ export default function LectureDetailScreen() {
               <View className="flex-row items-center mt-1">
                 {item.devicePlatform === 'ios' && (
                   <View className="bg-light-primaryBg px-1.5 py-0.5 rounded mr-1.5 flex-row items-center">
-                    <Ionicons name="logo-apple" size={10} color={colors.primary} style={{ marginRight: 2 }} />
-                    <Text className="text-[10px] font-bold text-primary">iOS</Text>
+                    <Ionicons name="logo-apple" size={10} color={colors.navy} style={{ marginRight: 2 }} />
+                    <Text className="text-[10px] font-bold text-light-text">iOS</Text>
                   </View>
                 )}
                 {item.prn && (

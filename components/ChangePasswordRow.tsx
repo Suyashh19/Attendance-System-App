@@ -217,7 +217,7 @@ export function ChangePasswordRow({ divider = false }: { divider?: boolean }) {
                 accessibilityRole="button"
                 className="mt-[-8px] mb-4 self-end"
               >
-                <Text className="text-primary font-semibold text-xs">
+                <Text className="text-light-text font-semibold text-xs">
                   {sending ? 'Sending...' : 'Forgot your current password?'}
                 </Text>
               </TouchableOpacity>
@@ -243,7 +243,7 @@ export function ChangePasswordRow({ divider = false }: { divider?: boolean }) {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               className="mt-[-8px] mb-4 self-end"
             >
-              <Text className="text-primary font-semibold text-xs">{sending ? 'Sending...' : 'Resend code'}</Text>
+              <Text className="text-light-text font-semibold text-xs">{sending ? 'Sending...' : 'Resend code'}</Text>
             </TouchableOpacity>
 
             {newPasswordFields}

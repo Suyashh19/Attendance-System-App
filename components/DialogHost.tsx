@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Modal, Pressable, ScrollView, useWindowDimensions } from 'react-native';
+import { View, Modal, Pressable, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { Text } from './Text';
@@ -26,10 +26,16 @@ export function DialogHost() {
 
   if (!current) return null;
 
-  const { title, message, buttons } = current;
+  const { title, message, buttons, showClose, stack } = current;
   const tone = TONES[dialogTone(title, buttons)];
-  const { direction, ordered } = dialogLayout(buttons);
+  const layout = dialogLayout(buttons);
+  const direction = stack ? 'column' : layout.direction;
+  const ordered = layout.ordered;
   const dismiss = dismissButton(buttons);
+  const handleDismiss = () => {
+    if (dismiss) press(dismiss);
+    else if (showClose) close();
+  };
 
   const press = (button: DialogButton) => {
     close();
@@ -38,7 +44,7 @@ export function DialogHost() {
   };
 
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => dismiss && press(dismiss)}>
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={handleDismiss}>
       <Animated.View
         key={current.id}
         entering={FadeIn.duration(160)}
@@ -49,7 +55,7 @@ export function DialogHost() {
         {/* Tapping the dim area behaves like Cancel, when the dialog has one */}
         <Pressable
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
-          onPress={() => dismiss && press(dismiss)}
+          onPress={handleDismiss}
           accessibilityLabel="Dismiss"
           accessible={false}
         />
@@ -60,6 +66,18 @@ export function DialogHost() {
           style={[shadow.card, { maxHeight: height * 0.8 }]}
           accessibilityViewIsModal
         >
+          {showClose && (
+            <TouchableOpacity
+              onPress={close}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              className="w-8 h-8 rounded-full bg-light items-center justify-center"
+              style={{ position: 'absolute', top: 14, right: 14, zIndex: 2 }}
+            >
+              <Ionicons name="close" size={18} color={colors.muted} />
+            </TouchableOpacity>
+          )}
           <View className="w-11 h-11 rounded-full items-center justify-center mb-3" style={{ backgroundColor: tone.bg }}>
             <Ionicons name={tone.icon} size={24} color={tone.color} />
           </View>

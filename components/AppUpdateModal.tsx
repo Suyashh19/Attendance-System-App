@@ -116,7 +116,7 @@ export function AppUpdateModal() {
             >
               <Text
                 className="text-xs font-bold"
-                style={{ color: isMandatory ? colors.danger : colors.primary }}
+                style={{ color: isMandatory ? colors.danger : colors.navy }}
               >
                 v{latestVersion}
               </Text>

@@ -108,8 +108,8 @@ export function ExportFilterModal({ visible, onClose, subjects, initialSubjectId
             </Text>
           )}
         </View>
-        <Text className="text-primary text-xs font-bold mr-1">{choosingSubject ? 'Close' : 'Change'}</Text>
-        <Ionicons name={choosingSubject ? 'chevron-up' : 'chevron-down'} size={16} color={colors.primary} />
+        <Text className="text-light-text text-xs font-bold mr-1">{choosingSubject ? 'Close' : 'Change'}</Text>
+        <Ionicons name={choosingSubject ? 'chevron-up' : 'chevron-down'} size={16} color={colors.navy} />
       </TouchableOpacity>
 
       {choosingSubject && (
@@ -126,7 +126,7 @@ export function ExportFilterModal({ visible, onClose, subjects, initialSubjectId
                 className={`flex-row items-center px-4 py-3 mb-2 rounded-2xl border ${selected ? 'bg-light-primaryBg border-primary' : 'bg-light-card border-light-border'}`}
               >
                 <View className="flex-1 mr-3">
-                  <Text className={`font-bold text-sm ${selected ? 'text-primary' : 'text-light-text'}`} numberOfLines={1}>{s.name}</Text>
+                  <Text className="font-bold text-sm text-light-text" numberOfLines={1}>{s.name}</Text>
                   <Text className="text-light-muted text-xs font-medium mt-0.5" numberOfLines={1}>{subjectSubtitle(s)}</Text>
                 </View>
                 {selected && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}

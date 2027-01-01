@@ -173,8 +173,8 @@ export function SemesterSwitcher({ items, allItem, scope, onChange, subtitle, sh
                 accessibilityLabel="Back to all academic years"
                 className="flex-row items-center self-start mb-2 -ml-1 pr-3 h-9"
               >
-                <Ionicons name="chevron-back" size={18} color={colors.primary} />
-                <Text className="text-primary font-bold text-sm">All years</Text>
+                <Ionicons name="chevron-back" size={18} color={colors.navy} />
+                <Text className="text-light-text font-bold text-sm">All years</Text>
               </TouchableOpacity>
 
               {pickedGroup.items.map((item) => {
@@ -203,7 +203,7 @@ export function SemesterSwitcher({ items, allItem, scope, onChange, subtitle, sh
                       </View>
                     )}
                     <View className="flex-1 ml-3">
-                      <Text className={`font-bold text-[15px] ${selected ? 'text-primary' : 'text-light-text'}`}>
+                      <Text className="font-bold text-[15px] text-light-text">
                         {termTitle(item.key)}
                       </Text>
                       <Text className="text-light-muted text-xs font-medium mt-0.5" numberOfLines={1}>
@@ -245,12 +245,12 @@ export function SemesterSwitcher({ items, allItem, scope, onChange, subtitle, sh
                     </View>
                     <View className="flex-1 ml-3">
                       <View className="flex-row items-center">
-                        <Text className={`font-bold text-[15px] ${selected ? 'text-primary' : 'text-light-text'}`}>
+                        <Text className="font-bold text-[15px] text-light-text">
                           {yearTitle(group.year)}
                         </Text>
                         {isRunning && (
                           <View className="ml-2 bg-light-primaryBg px-2 py-0.5 rounded-md">
-                            <Text className="text-primary text-[10px] font-bold tracking-wide">CURRENT</Text>
+                            <Text className="text-light-text text-[10px] font-bold tracking-wide">CURRENT</Text>
                           </View>
                         )}
                       </View>
@@ -280,7 +280,7 @@ export function SemesterSwitcher({ items, allItem, scope, onChange, subtitle, sh
                   <Ionicons name="time-outline" size={20} color={isAll ? colors.primary : colors.muted} />
                 </View>
                 <View className="flex-1 ml-3">
-                  <Text className={`font-bold text-[15px] ${isAll ? 'text-primary' : 'text-light-text'}`}>{allItem.label}</Text>
+                  <Text className="font-bold text-[15px] text-light-text">{allItem.label}</Text>
                   <Text className="text-light-muted text-xs font-medium mt-0.5" numberOfLines={1}>
                     {allItem.dates} · {allItem.subjects} {allItem.subjects === 1 ? 'subject' : 'subjects'}
                   </Text>

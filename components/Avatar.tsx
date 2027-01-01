@@ -18,7 +18,7 @@ export function Avatar({ name, size = 44, tone = 'primary' }: AvatarProps) {
       className={`items-center justify-center rounded-full ${onDark ? 'bg-white/15 border border-white/25' : 'bg-light-primaryBg'}`}
       style={{ width: size, height: size }}
     >
-      <Text className={`font-bold ${onDark ? 'text-white' : 'text-primary'}`} style={{ fontSize: size * 0.36 }}>
+      <Text className={`font-bold ${onDark ? 'text-white' : 'text-light-text'}`} style={{ fontSize: size * 0.36 }}>
         {initials(name)}
       </Text>
     </View>

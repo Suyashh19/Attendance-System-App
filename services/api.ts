@@ -25,6 +25,7 @@ export const API_ROUTES = {
     UNENROLL: (id: number) => `/enrollments/${id}/unenroll`,
     UPDATE_STATUS: (subjectId: number, studentId: number) => `/enrollments/subject/${subjectId}/student/${studentId}/status`,
     MANUAL_STUDENT: (subjectId: number) => `/enrollments/subject/${subjectId}/manual-student`,
+    COPY_STUDENTS: (subjectId: number) => `/enrollments/subject/${subjectId}/copy`,
   },
   SESSIONS: {
     START: '/sessions/start',
@@ -64,9 +65,8 @@ const api = axios.create({
 });
 
 // ─── Slow-request tracking ────────────────────────────────────────────────────
-// The free Render server sleeps when idle and takes up to a minute to wake.
-// A request still pending after this long shows the "waking up" banner.
-const SLOW_REQUEST_MS = 3000;
+// Show a calm notice if a foreground request stays pending longer than normal.
+const SLOW_REQUEST_MS = 8000;
 
 export const useServerStatus = create<{ slowRequests: number }>(() => ({ slowRequests: 0 }));
 
@@ -96,7 +96,9 @@ function untrackRequest(config: object | undefined) {
 // ─── Request Interceptor: Attach JWT ──────────────────────────────────────────
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
-    trackRequest(config);
+    if (!String(config.url ?? '').startsWith('/health')) {
+      trackRequest(config);
+    }
     try {
       const token = await SecureStore.getItemAsync('auth_token');
       if (token && config.headers) {

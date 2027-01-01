@@ -71,7 +71,7 @@ export default function LoginScreen() {
           <View className="flex-row justify-center">
             <Text className="text-light-muted">Don't have an account? </Text>
             <Link href="/(auth)/register" asChild>
-              <Text className="text-primary font-bold">Register here</Text>
+              <Text className="text-light-text font-bold">Register here</Text>
             </Link>
           </View>
 
@@ -130,7 +130,7 @@ export default function LoginScreen() {
  <View className="mt-4 items-center">
    <Link href="/(auth)/forgot-password" asChild>
      <TouchableOpacity hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-       <Text className="text-primary font-semibold">Forgot password?</Text>
+       <Text className="text-light-text font-semibold">Forgot password?</Text>
      </TouchableOpacity>
    </Link>
  </View>
